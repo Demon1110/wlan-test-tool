@@ -26,3 +26,8 @@ run = "cargo build"
 [tasks.release]
 depends = ["test"]
 run = "cargo build --release"
+
+# 打包完整发布包：release 二进制 + README + LICENSE + docs，输出到 dist/
+[tasks.package]
+depends = ["release"]
+run = "cargo run --example package --locked"

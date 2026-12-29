@@ -51,6 +51,7 @@ mise run build      # cargo build
 mise run test       # cargo test --locked
 mise run check      # cargo fmt --check + clippy（-D warnings）
 mise run release    # cargo build --release（先跑测试）
+mise run package    # 打包完整发布包到 dist/（release 二进制 + README + LICENSE + docs）
 ```
 
 也可以直接使用 `mise exec -- cargo build`。

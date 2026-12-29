@@ -19,6 +19,9 @@ shell-words = "1"
 ctrlc = "3"
 dialoguer = "0.11"
 
+[dev-dependencies]
+zip = "2.2"
+
 [profile.release]
 lto = "fat"
 strip = true
