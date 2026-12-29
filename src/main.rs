@@ -6,6 +6,7 @@ mod config;
 mod dictionary;
 mod engine;
 mod error;
+mod gen;
 mod logutil;
 mod model;
 

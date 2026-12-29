@@ -2,6 +2,7 @@
 
 mod shell;
 
+use std::path::Path;
 use std::str::FromStr;
 
 use clap::{Parser, Subcommand};
@@ -9,6 +10,7 @@ use clap::{Parser, Subcommand};
 use crate::backend::create_backend;
 use crate::engine::{self, TestParams};
 use crate::error::WsttError;
+use crate::gen::{write_passwords, GenInput, Generator};
 use crate::logutil;
 use crate::model::SecurityType;
 
@@ -81,6 +83,42 @@ pub enum Command {
         #[arg(long)]
         i_am_authorized: bool,
     },
+    /// 根据个人 / 公司信息生成弱口令密码本。
+    Gen {
+        /// 输出密码本路径。
+        #[arg(long, default_value = "passwords.txt")]
+        output: String,
+        /// 收录口令的最短长度。
+        #[arg(long, default_value_t = 6)]
+        min_length: usize,
+        /// 职员姓名中文全称，如：王小明（不传则交互提问）。
+        #[arg(long)]
+        chinese_name: Option<String>,
+        /// 公司花名，如：adai。
+        #[arg(long)]
+        hua_ming: Option<String>,
+        /// 姓（首字母大写拼音），如：Wang。
+        #[arg(long)]
+        xing: Option<String>,
+        /// 驼峰命名的名，如：XiaoMing。
+        #[arg(long)]
+        tuo_fen_ming: Option<String>,
+        /// 名首字母大写，如：Xiaoming。
+        #[arg(long)]
+        tuo_fen_tail_ming: Option<String>,
+        /// 名首字母，如：xm。
+        #[arg(long)]
+        ming_shou_zi_mu: Option<String>,
+        /// 公司名拼音全称，如：qiangshengkeji。
+        #[arg(long)]
+        gong_si_quan_chen: Option<String>,
+        /// 公司名简拼，如：qs。
+        #[arg(long)]
+        gong_si_jian_chen: Option<String>,
+        /// 公司主域名，如：baidu.com。
+        #[arg(long)]
+        gong_si_domain: Option<String>,
+    },
 }
 
 /// 解析并执行命令行参数，返回进程退出码。
@@ -132,6 +170,36 @@ pub fn run_argv(argv: Vec<String>) -> i32 {
                 Err(e) => report(Err(e)),
             }
         }
+        Command::Gen {
+            output,
+            min_length,
+            chinese_name,
+            hua_ming,
+            xing,
+            tuo_fen_ming,
+            tuo_fen_tail_ming,
+            ming_shou_zi_mu,
+            gong_si_quan_chen,
+            gong_si_jian_chen,
+            gong_si_domain,
+        } => report(cmd_gen(
+            output,
+            min_length,
+            GenInput {
+                chinese_name: unwrap_or_ask(chinese_name, "职员姓名中文全称，如：王小明"),
+                hua_ming: unwrap_or_ask(hua_ming, "公司花名，如：adai"),
+                xing: unwrap_or_ask(xing, "职员姓（首字母大写），如：Wang"),
+                tuo_fen_ming: unwrap_or_ask(tuo_fen_ming, "驼峰命名法的名，如：XiaoMing"),
+                tuo_fen_tail_ming: unwrap_or_ask(tuo_fen_tail_ming, "名首字母大写，如：Xiaoming"),
+                ming_shou_zi_mu: unwrap_or_ask(ming_shou_zi_mu, "名首字母，如：xm"),
+                gong_si_quan_chen: unwrap_or_ask(
+                    gong_si_quan_chen,
+                    "公司名拼音，如：qiangshengkeji",
+                ),
+                gong_si_jian_chen: unwrap_or_ask(gong_si_jian_chen, "公司名简拼，如：qs"),
+                gong_si_domain: unwrap_or_ask(gong_si_domain, "公司主域名，如：baidu.com"),
+            },
+        )),
     }
 }
 
@@ -221,6 +289,39 @@ fn report(result: crate::error::WsttResult<i32>) -> i32 {
             2
         }
     }
+}
+
+/// 生成字典命令。
+fn cmd_gen(output: String, min_length: usize, input: GenInput) -> crate::error::WsttResult<i32> {
+    let passwords = Generator::build(&input, min_length);
+    if passwords.is_empty() {
+        println!("未生成满足长度要求的口令。");
+        return Ok(0);
+    }
+    let path = Path::new(&output);
+    write_passwords(path, &passwords)?;
+    println!(
+        "字典生成完毕：共 {} 条口令，已写入 {output}",
+        passwords.len()
+    );
+    Ok(0)
+}
+
+/// 命令行有值则直接使用，否则进入交互提问。
+fn unwrap_or_ask(value: Option<String>, message: &str) -> String {
+    match value {
+        Some(v) => v,
+        None => ask_input(message),
+    }
+}
+
+/// 交互式输入一行文本，允许空回车跳过；非交互环境下返回空串。
+fn ask_input(message: &str) -> String {
+    dialoguer::Input::new()
+        .with_prompt(message)
+        .allow_empty(true)
+        .interact()
+        .unwrap_or_default()
 }
 
 /// 去除单行文本中的换行/回车。

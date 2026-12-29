@@ -17,6 +17,7 @@ thiserror = "2"
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 shell-words = "1"
 ctrlc = "3"
+dialoguer = "0.11"
 
 [profile.release]
 lto = "fat"
