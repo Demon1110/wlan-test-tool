@@ -24,18 +24,33 @@ fn text_passwords_skip_blank_and_comments() {
 }
 
 #[test]
+fn text_passwords_prune_length_and_dedup() {
+    let path = temp_path("wstt-pwd-prune.txt");
+    // 短于 8 位、长于 63 位、重复项均被过滤。
+    let long = "a".repeat(64);
+    std::fs::write(
+        &path,
+        format!("123456\npassword1\npassword1\n{long}\nabcdefgh\n"),
+    )
+    .unwrap();
+    let passwords = load_text_passwords(&path).unwrap();
+    assert_eq!(passwords, vec!["password1", "abcdefgh"]);
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
 fn json_dict_filters_by_ssid() {
     let path = temp_path("wstt-docs/dict-example.json");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(
         &path,
         r#"[
-          { "ssid": "Foo", "pwd": "foo123" },
-          { "ssid": "Bar", "pwd": "bar456" }
+          { "ssid": "Foo", "pwd": "foo123456" },
+          { "ssid": "Bar", "pwd": "bar456789" }
         ]"#,
     )
     .unwrap();
     let passwords = load_json_dict(&path, "Foo").unwrap();
-    assert_eq!(passwords, vec!["foo123"]);
+    assert_eq!(passwords, vec!["foo123456"]);
     let _ = std::fs::remove_file(&path);
 }
