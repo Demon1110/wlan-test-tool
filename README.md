@@ -30,6 +30,7 @@
 | `scan` | 扫描附近 Wi-Fi，展示 SSID / BSSID / 安全类型 |
 | `test` | 依次用 JSON 字典与文本密码本尝试连接目标 Wi-Fi |
 | `shell` | 长驻 CLI 会话，支持逐条输入命令 |
+| `gen` | 按姓名 / 花名 / 公司 / 域名信息拼接生成弱口令字典 |
 | 密码本 | 纯文本 txt，每行一个密码 |
 | 密码字典 | `dict/pwdict.json`，按 SSID 匹配密码 |
 | 日志 | 自动写入 `log/wifi_test_log_YYYYMMDD.txt` |
@@ -146,6 +147,42 @@ wstt shell
 ```
 
 会话内输入 `help` 查看命令，`exit` 退出。
+
+### 生成弱口令字典（gen）
+
+根据已知的姓名、花名、公司名 / 域名等信息，按常见弱口令拼接规则（数字池、字母池、`@` / `#` 连接、`!` / `.` / `#` 后缀、姓名与公司 / 域名交叉组合等）生成候选密码本，去重后每行一个写入文件。未通过命令行传入的字段会交互式提问，直接回车可跳过该项。
+
+```powershell
+wstt gen `
+  --xing Wang `
+  --tuo-fen-ming XiaoMing `
+  --ming-shou-zi-mu xm `
+  --gong-si-domain baidu.com `
+  --gong-si-quan-chen baidu `
+  --gong-si-jian-chen bd `
+  --output passwords.txt `
+  --min-length 6
+```
+
+只填部分信息也可运行，留空的字段不参与拼接；不传任何信息时仍会生成内置基础弱口令池。
+
+常用参数：
+
+| 参数 | 默认值 | 说明 |
+| ---- | ------ | ---- |
+| `--output` | `passwords.txt` | 生成字典写入路径 |
+| `--min-length` | `6` | 收录口令的最短长度 |
+| `--chinese-name` | 空 | 职员中文姓名，如 `王小明` |
+| `--hua-ming` | 空 | 公司花名，如 `adai` |
+| `--xing` | 空 | 姓（首字母大写），如 `Wang` |
+| `--tuo-fen-ming` | 空 | 驼峰命名的名，如 `XiaoMing` |
+| `--tuo-fen-tail-ming` | 空 | 名首字母大写，如 `Xiaoming` |
+| `--ming-shou-zi-mu` | 空 | 名首字母，如 `xm` |
+| `--gong-si-quan-chen` | 空 | 公司名拼音全称，如 `qiangshengkeji` |
+| `--gong-si-jian-chen` | 空 | 公司名简拼，如 `qs` |
+| `--gong-si-domain` | 空 | 公司主域名，如 `baidu.com` |
+
+生成的字典可直接作为 `test` 命令的 `--password-file` 使用。
 
 ## 文件格式
 
