@@ -76,7 +76,7 @@ impl FromStr for GenFormat {
 }
 
 /// 生成参数：汇总各模式输入（未使用的字段保持为空）。
-#[derive(Debug, Default, Clone)]
+#[derive(Debug, Clone)]
 pub struct GenOpts {
     /// 最短口令长度。
     pub min_len: usize,
@@ -115,6 +115,56 @@ pub struct GenOpts {
     pub append_specials: Vec<String>,
     /// advanced：前置特殊字符。
     pub prepend_specials: Vec<String>,
+
+    // —— social 生成选项开关（默认值对齐参考网页）——
+    /// 大写变体：基础词全大写（默认开启）。
+    pub social_upper: bool,
+    /// 数字后缀：基础词拼接内置数字后缀（默认开启）。
+    pub social_num_suffix: bool,
+    /// 特殊字符：词前 / 后拼接内置特殊字符（默认开启）。
+    pub social_special: bool,
+    /// 生日组合：基础词与出生日期格式交叉拼接（默认开启）。
+    pub social_birth_combo: bool,
+    /// 键盘模式：收录内置键盘滑键序列（默认开启）。
+    pub social_keyboard: bool,
+    /// 反转变体：字符顺序反转（默认关闭）。
+    pub social_reverse: bool,
+    /// 重复变体：基础词自身重复一次（默认关闭）。
+    pub social_double: bool,
+    /// Leet 变体：按 Leet 映射替换（默认关闭）。
+    pub social_leet: bool,
+}
+
+impl Default for GenOpts {
+    fn default() -> Self {
+        Self {
+            min_len: Default::default(),
+            max_len: Default::default(),
+            social: Default::default(),
+            words: Default::default(),
+            prefixes: Default::default(),
+            suffixes: Default::default(),
+            patterns: Default::default(),
+            numbers: Default::default(),
+            specials: Default::default(),
+            dates: Default::default(),
+            charset: Default::default(),
+            unique_chars: Default::default(),
+            append_nums: Default::default(),
+            prepend_nums: Default::default(),
+            append_specials: Default::default(),
+            prepend_specials: Default::default(),
+            // 对齐网页默认：大写 / 数字后缀 / 特殊字符 / 生日组合 / 键盘模式开启，其余关闭。
+            social_upper: true,
+            social_num_suffix: true,
+            social_special: true,
+            social_birth_combo: true,
+            social_keyboard: true,
+            social_reverse: false,
+            social_double: false,
+            social_leet: false,
+        }
+    }
 }
 
 /// 保序去重收集器，最终按长度区间过滤。

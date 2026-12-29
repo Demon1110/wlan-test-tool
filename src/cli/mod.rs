@@ -132,6 +132,70 @@ pub enum Command {
         #[arg(long)]
         gong_si_domain: Option<String>,
 
+        // —— social 模式：网页个人信息列表（逗号分隔）——
+        /// 姓名简拼，逗号分隔，如：zs,zhangsan。
+        #[arg(long, default_value = "")]
+        name_jp: String,
+        /// 姓名全拼，逗号分隔，如：zhangsan,lisi。
+        #[arg(long, default_value = "")]
+        name_qp: String,
+        /// 英文名，逗号分隔。
+        #[arg(long, default_value = "")]
+        ename: String,
+        /// 用户名，逗号分隔。
+        #[arg(long, default_value = "")]
+        username: String,
+        /// 手机号，逗号分隔。
+        #[arg(long, default_value = "")]
+        tel: String,
+        /// QQ 号，逗号分隔。
+        #[arg(long, default_value = "")]
+        qq: String,
+        /// 出生日期，逗号分隔，如：19950101,1995-01-01。
+        #[arg(long, default_value = "")]
+        birth: String,
+        /// 特殊数字，逗号分隔，如：520,1314,888。
+        #[arg(long, default_value = "")]
+        extra_num: String,
+        /// 邮箱前缀，逗号分隔。
+        #[arg(long, default_value = "")]
+        email: String,
+        /// 历史密码，逗号分隔。
+        #[arg(long, default_value = "")]
+        history_pass: String,
+        /// 伴侣姓名简拼，逗号分隔。
+        #[arg(long, default_value = "")]
+        wife_jp: String,
+        /// 伴侣姓名全拼，逗号分隔。
+        #[arg(long, default_value = "")]
+        wife_qp: String,
+
+        // —— social 生成选项开关 ——
+        /// 大写变体（默认开启）。
+        #[arg(long, default_value_t = true)]
+        upper: bool,
+        /// 数字后缀（默认开启）。
+        #[arg(long, default_value_t = true)]
+        num_suffix: bool,
+        /// 特殊字符前后缀（默认开启）。
+        #[arg(long, default_value_t = true)]
+        special: bool,
+        /// 生日组合（默认开启）。
+        #[arg(long, default_value_t = true)]
+        birth_combo: bool,
+        /// 键盘模式（默认开启）。
+        #[arg(long, default_value_t = true)]
+        keyboard: bool,
+        /// 反转变体（默认关闭）。
+        #[arg(long, default_value_t = false)]
+        reverse: bool,
+        /// 重复变体（默认关闭）。
+        #[arg(long, default_value_t = false)]
+        double: bool,
+        /// Leet 变体（默认关闭）。
+        #[arg(long, default_value_t = false)]
+        leet: bool,
+
         // —— combo / pattern / advanced 共用列表（逗号分隔）——
         /// 基础词列表，逗号分隔（combo / pattern / advanced）。
         #[arg(long, default_value = "")]
@@ -245,6 +309,26 @@ pub fn run_argv(argv: Vec<String>) -> i32 {
             gong_si_quan_chen,
             gong_si_jian_chen,
             gong_si_domain,
+            name_jp,
+            name_qp,
+            ename,
+            username,
+            tel,
+            qq,
+            birth,
+            extra_num,
+            email,
+            history_pass,
+            wife_jp,
+            wife_qp,
+            upper,
+            num_suffix,
+            special,
+            birth_combo,
+            keyboard,
+            reverse,
+            double,
+            leet,
             words,
             prefixes,
             suffixes,
@@ -281,6 +365,18 @@ pub fn run_argv(argv: Vec<String>) -> i32 {
                     ),
                     gong_si_jian_chen: unwrap_or_ask(gong_si_jian_chen, "公司名简拼，如：qs"),
                     gong_si_domain: unwrap_or_ask(gong_si_domain, "公司主域名，如：baidu.com"),
+                    namejp: split_list(&name_jp),
+                    nameqp: split_list(&name_qp),
+                    ename: split_list(&ename),
+                    username: split_list(&username),
+                    tel: split_list(&tel),
+                    qq: split_list(&qq),
+                    birth: split_list(&birth),
+                    extra_num: split_list(&extra_num),
+                    email: split_list(&email),
+                    history_pass: split_list(&history_pass),
+                    wifejp: split_list(&wife_jp),
+                    wifeqp: split_list(&wife_qp),
                 },
                 words: split_list(&words),
                 prefixes: split_list(&prefixes),
@@ -295,6 +391,14 @@ pub fn run_argv(argv: Vec<String>) -> i32 {
                 prepend_nums: split_list(&prepend_nums),
                 append_specials: split_list(&append_specials),
                 prepend_specials: split_list(&prepend_specials),
+                social_upper: upper,
+                social_num_suffix: num_suffix,
+                social_special: special,
+                social_birth_combo: birth_combo,
+                social_keyboard: keyboard,
+                social_reverse: reverse,
+                social_double: double,
+                social_leet: leet,
             },
         )),
     }

@@ -1,6 +1,7 @@
 //! 社会工程学模式：基于个人 / 公司信息，按常见弱口令习惯交叉拼接。
 
 use super::Collector;
+use crate::gen::transform::{capitalize, double, leet, reverse, uppercase};
 use crate::gen::GenOpts;
 
 /// 数字弱口令片段。
@@ -53,7 +54,31 @@ const BASE_RESULT: &[&str] = &[
     "p@ssw0rd",
 ];
 
-/// 社会工程学采集到的个人 / 公司信息（空字符串表示跳过该项）。
+/// 数字后缀（对齐参考网页 numSuffixes）。
+const NUM_SUFFIXES: &[&str] = &[
+    "123", "1234", "12345", "123456", "1", "12", "21", "520", "1314", "521", "666", "888", "8888",
+    "168", "007", "@123", "!123", "2017", "2018", "2019", "2020", "2021", "2022", "2023", "2024",
+    "2025", "2026",
+];
+
+/// 特殊字符片段（对齐参考网页 specialChars）。
+const SPECIAL_CHARS: &[&str] = &[
+    "!", "@", "#", "$", "%", "^", "&", "*", "!!", "@@", "#!", "!@#", "!@", "@#",
+];
+
+/// 键盘滑键序列（对齐参考网页 keyboardPatterns）。
+const KEYBOARD_PATTERNS: &[&str] = &[
+    "qwerty", "qwer", "asdf", "asdfgh", "zxcv", "zxcvbn", "qazwsx", "123qwe", "qwe123", "asd123",
+];
+
+/// 内置常见弱口令（对齐参考网页 commonPasswords）。
+const COMMON_PASSWORDS: &[&str] = &[
+    "password", "admin", "root", "login", "pass", "test", "hello", "iloveyou", "love", "qwerty",
+    "abc123", "letmein", "welcome", "master", "guest", "user", "123456", "111111", "000000",
+    "666666", "888888",
+];
+
+/// 社会工程学采集到的个人 / 公司信息（空列表表示跳过该项）。
 #[derive(Debug, Default, Clone)]
 pub struct SocialInput {
     /// 中文名，如：王小明
@@ -74,6 +99,32 @@ pub struct SocialInput {
     pub gong_si_jian_chen: String,
     /// 公司主域名，如：baidu.com
     pub gong_si_domain: String,
+
+    // —— 对齐参考网页的个人信息列表（逗号分隔，可填多个）——
+    /// 姓名简拼，如：zs、zhangsan
+    pub namejp: Vec<String>,
+    /// 姓名全拼，如：zhangsan、lisi
+    pub nameqp: Vec<String>,
+    /// 英文名，如：jack、mike
+    pub ename: Vec<String>,
+    /// 用户名，如：admin、user123
+    pub username: Vec<String>,
+    /// 手机号，如：13812345678
+    pub tel: Vec<String>,
+    /// QQ 号，如：123456789
+    pub qq: Vec<String>,
+    /// 出生日期，如：19950101、1995-01-01
+    pub birth: Vec<String>,
+    /// 特殊数字，如：520、1314、888
+    pub extra_num: Vec<String>,
+    /// 邮箱前缀，如：zhangsan
+    pub email: Vec<String>,
+    /// 历史密码，如：oldpassword123
+    pub history_pass: Vec<String>,
+    /// 伴侣姓名简拼，如：lw、xiaohong
+    pub wifejp: Vec<String>,
+    /// 伴侣姓名全拼，如：lili、xiaoming
+    pub wifeqp: Vec<String>,
 }
 
 /// 社会工程学生成器。
@@ -191,7 +242,191 @@ pub fn generate(opts: &GenOpts) -> Vec<String> {
         }
     }
 
+    // 6. 对齐参考网页的 SocialGen 流程（按生成选项开关控制）。
+    run_web_social(&mut gen, opts, input);
+
     gen.collector.finish()
+}
+
+/// 追加去重后的非空片段。
+fn push_unique(list: &mut Vec<String>, value: &str) {
+    let value = value.trim();
+    if !value.is_empty() && !list.iter().any(|x| x == value) {
+        list.push(value.to_string());
+    }
+}
+
+/// 参考网页 SocialGen：按个人信息与生成选项开关拼接候选口令。
+fn run_web_social(gen: &mut SocialGen, opts: &GenOpts, input: &SocialInput) {
+    // 基础词集合：简拼 / 全拼 / 英文名 / 用户名 / 邮箱前缀 / 伴侣姓名。
+    let mut names: Vec<String> = Vec::new();
+    for list in [
+        &input.namejp,
+        &input.nameqp,
+        &input.ename,
+        &input.username,
+        &input.email,
+        &input.wifejp,
+        &input.wifeqp,
+    ] {
+        for v in list {
+            push_unique(&mut names, v);
+        }
+    }
+
+    // 数字集合：特殊数字、QQ、手机号（含尾 4/6 位）、出生日期格式。
+    let mut numbers: Vec<String> = Vec::new();
+    for v in &input.extra_num {
+        push_unique(&mut numbers, v);
+    }
+    for v in &input.qq {
+        push_unique(&mut numbers, v);
+    }
+    for phone in &input.tel {
+        push_unique(&mut numbers, phone);
+        if phone.len() >= 11 {
+            push_unique(&mut numbers, &phone[phone.len() - 4..]);
+            push_unique(&mut numbers, &phone[phone.len() - 6..]);
+        }
+    }
+    for date in &input.birth {
+        for df in parse_date_formats(date) {
+            push_unique(&mut numbers, &df);
+        }
+    }
+
+    // 基础词变体。
+    for word in &names {
+        gen.add(word);
+        if opts.social_upper {
+            gen.add(&uppercase(word));
+            gen.add(&capitalize(word));
+        }
+        if opts.social_reverse {
+            gen.add(&reverse(word));
+        }
+        if opts.social_double {
+            gen.add(&double(word));
+        }
+        if opts.social_leet {
+            for variant in leet(word) {
+                gen.add(&variant);
+            }
+        }
+    }
+
+    // 历史密码。
+    for p in &input.history_pass {
+        gen.add(p);
+        if opts.social_upper {
+            gen.add(&uppercase(p));
+        }
+    }
+
+    // 常用弱口令。
+    for common in COMMON_PASSWORDS {
+        gen.add(common);
+        if opts.social_upper {
+            gen.add(&uppercase(common));
+        }
+    }
+
+    // 键盘模式。
+    if opts.social_keyboard {
+        for pattern in KEYBOARD_PATTERNS {
+            gen.add(pattern);
+            if opts.social_upper {
+                gen.add(&uppercase(pattern));
+            }
+        }
+    }
+
+    // 数字后缀。
+    if opts.social_num_suffix {
+        for word in &names {
+            for suffix in NUM_SUFFIXES {
+                gen.add(&format!("{word}{suffix}"));
+                if opts.social_upper {
+                    gen.add(&format!("{}{suffix}", capitalize(word)));
+                }
+            }
+        }
+    }
+
+    // 特殊字符前后缀。
+    if opts.social_special {
+        for word in &names {
+            for ch in SPECIAL_CHARS {
+                gen.add(&format!("{word}{ch}"));
+                gen.add(&format!("{ch}{word}"));
+            }
+        }
+    }
+
+    // 基础词 + 数字组合。
+    for word in &names {
+        for number in &numbers {
+            gen.add(&format!("{word}{number}"));
+            gen.add(&format!("{number}{word}"));
+            gen.add(&format!("{word}@{number}"));
+            gen.add(&format!("{word}_{number}"));
+        }
+    }
+
+    // 生日组合。
+    if opts.social_birth_combo {
+        for date in &input.birth {
+            for df in parse_date_formats(date) {
+                for word in &names {
+                    gen.add(&format!("{word}{df}"));
+                    gen.add(&format!("{df}{word}"));
+                }
+            }
+        }
+    }
+
+    // 伴侣组合。
+    let husbands: Vec<&String> = input.namejp.iter().chain(&input.nameqp).collect();
+    let wives: Vec<&String> = input.wifejp.iter().chain(&input.wifeqp).collect();
+    for h in &husbands {
+        for w in &wives {
+            gen.add(&format!("{h}{w}"));
+            gen.add(&format!("{w}{h}"));
+            gen.add(&format!("{h}1314{w}"));
+            gen.add(&format!("{h}520{w}"));
+        }
+    }
+}
+
+/// 解析出生日期为多种数字格式（对齐参考网页 parseDateFormats）。
+fn parse_date_formats(date: &str) -> Vec<String> {
+    let cleaned: String = date
+        .chars()
+        .filter(|c| !matches!(c, '-' | '/' | '.'))
+        .collect();
+    let mut formats: Vec<String> = Vec::new();
+    let mut push = |f: String| {
+        if !f.is_empty() && !formats.iter().any(|x| x == &f) {
+            formats.push(f);
+        }
+    };
+
+    push(cleaned.clone());
+    if cleaned.len() == 8 {
+        let y = &cleaned[0..4];
+        let m = &cleaned[4..6];
+        let d = &cleaned[6..8];
+        let y2 = &y[2..4];
+        push(y.to_string());
+        push(format!("{y}{m}"));
+        push(format!("{m}{d}"));
+        push(format!("{d}{m}"));
+        push(format!("{y2}{m}{d}"));
+        push(format!("{m}{d}{y2}"));
+    } else if cleaned.len() == 6 {
+        push(cleaned[2..].to_string());
+    }
+    formats
 }
 
 /// 用户名与域名 / 公司名 / 简拼 / 数字 / 弱口令的交叉拼接。
