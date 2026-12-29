@@ -43,4 +43,5 @@ fn profile_xml_escapes_special_chars() {
     assert!(xml.contains("p@ss&quot;w&lt;rd&gt;"));
     assert!(xml.contains("<authentication>WPA2PSK</authentication>"));
     assert!(xml.contains("<encryption>AES</encryption>"));
+    assert!(xml.contains("<connectionMode>manual</connectionMode>"));
 }

@@ -369,6 +369,7 @@ fn parse_state(value: &str) -> IfaceStatus {
 }
 
 /// 生成 Windows WLAN 配置文件 XML。
+/// 连接模式固定 manual：auto 下 netsh 会做自动关联能力匹配，弱信号或过渡网络易被判 unavailable。
 pub fn build_profile_xml(ssid: &str, security: SecurityType, password: &str) -> String {
     let open = security == SecurityType::Open;
     let authentication = security.netsh_authentication();
@@ -398,7 +399,7 @@ pub fn build_profile_xml(ssid: &str, security: SecurityType, password: &str) -> 
     </SSID>
   </SSIDConfig>
   <connectionType>ESS</connectionType>
-  <connectionMode>auto</connectionMode>
+  <connectionMode>manual</connectionMode>
   <MSM>
     <security>
       <authEncryption>
