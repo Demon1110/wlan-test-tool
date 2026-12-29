@@ -9,6 +9,7 @@ use crate::dictionary;
 use crate::error::{WsttError, WsttResult};
 use crate::logutil::{self, LogColor};
 use crate::model::{Network, SecurityType};
+use crate::util::clean_line;
 
 /// 全局中断标记（由 ctrlc 信号或停止命令设置）。
 static STOP: AtomicBool = AtomicBool::new(false);
@@ -173,9 +174,4 @@ fn run_candidates(
         "已完成 {attempts}/{total} 次尝试，未发现可成功连接的候选密码。"
     ))?;
     Ok(false)
-}
-
-/// 去除单行文本中的换行/回车，避免终端输出错乱。
-fn clean_line(value: &str) -> String {
-    value.replace('\r', "\\r").replace('\n', "\\n")
 }

@@ -11,7 +11,6 @@ pub enum WsttError {
     #[error("无线网卡序号无效：{0}（可用范围 0..{1}）")]
     InvalidInterfaceIndex(usize, usize),
 
-    #[allow(dead_code)]
     #[error("后端不支持当前平台：{0}")]
     UnsupportedPlatform(String),
 
@@ -33,7 +32,6 @@ pub enum WsttError {
     #[error("密码字典 JSON 格式无效：{0}")]
     InvalidDictJson(String),
 
-    #[allow(dead_code)]
     #[error("密码字典顶层必须是列表：{0}")]
     DictNotList(String),
 

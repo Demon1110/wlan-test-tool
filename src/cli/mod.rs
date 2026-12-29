@@ -9,12 +9,14 @@ use std::str::FromStr;
 use clap::{Parser, Subcommand};
 
 use crate::backend::create_backend;
+use crate::config;
 use crate::engine::{self, TestParams};
 use crate::error::WsttError;
 use crate::gen::transform::split_list;
 use crate::gen::{self, write_passwords, GenFormat, GenMode, GenOpts, SocialInput};
 use crate::logutil;
 use crate::model::SecurityType;
+use crate::util::clean_line;
 
 /// 授权与合规声明（对齐 Python 版 SECURITY_NOTICE）。
 pub const SECURITY_NOTICE: &str = "安全测试说明：
@@ -62,10 +64,10 @@ pub enum Command {
         #[arg(long, required = true)]
         ssid: String,
         /// 文本密码本路径。
-        #[arg(long, default_value = "passwords.txt")]
+        #[arg(long, default_value = config::DEFAULT_PASSWORD_FILE)]
         password_file: String,
         /// SSID JSON 密码字典路径。
-        #[arg(long, default_value = "docs/dict/pwdict.json")]
+        #[arg(long, default_value = config::DEFAULT_DICT_FILE)]
         dict_file: String,
         /// 无线网卡序号。
         #[arg(long, default_value_t = 0)]
@@ -95,7 +97,7 @@ pub enum Command {
         #[arg(long, default_value = "txt")]
         format: String,
         /// 输出密码本路径。
-        #[arg(long, default_value = "passwords.txt")]
+        #[arg(long, default_value = config::DEFAULT_PASSWORD_FILE)]
         output: String,
         /// 收录口令最短长度。
         #[arg(long, default_value_t = 6)]
@@ -686,9 +688,4 @@ fn cmd_gen(
         passwords.len()
     );
     Ok(0)
-}
-
-/// 去除单行文本中的换行/回车。
-fn clean_line(value: &str) -> String {
-    value.replace('\r', "\\r").replace('\n', "\\n")
 }

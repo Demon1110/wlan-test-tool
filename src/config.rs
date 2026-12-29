@@ -8,10 +8,8 @@ use serde::{Deserialize, Serialize};
 use crate::error::WsttResult;
 
 /// 默认密码本路径（相对当前工作目录）。
-#[allow(dead_code)]
 pub const DEFAULT_PASSWORD_FILE: &str = "passwords.txt";
 /// 默认 SSID 字典路径。
-#[allow(dead_code)]
 pub const DEFAULT_DICT_FILE: &str = "docs/dict/pwdict.json";
 
 /// 持久化到 `config/settings.json` 的配置。

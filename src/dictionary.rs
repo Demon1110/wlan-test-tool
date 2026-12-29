@@ -84,10 +84,10 @@ pub fn load_json_dict(path: &Path, ssid: &str) -> WsttResult<Vec<String>> {
     let text = fs::read_to_string(path)?;
     let value: serde_json::Value = serde_json::from_str(&text)
         .map_err(|e| WsttError::InvalidDictJson(format!("{path}: {e}", path = path.display())))?;
-    let arr = value
-        .as_array()
-        .ok_or_else(|| WsttError::DictNotList(path.display().to_string()))?;
-    let entries: Vec<DictEntry> = serde_json::from_value(serde_json::Value::Array(arr.clone()))
+    if !value.is_array() {
+        return Err(WsttError::DictNotList(path.display().to_string()));
+    }
+    let entries: Vec<DictEntry> = serde_json::from_value(value)
         .map_err(|e| WsttError::InvalidDictJson(format!("{path}: {e}", path = path.display())))?;
     let mut pruner = Pruner::new();
     for entry in entries {

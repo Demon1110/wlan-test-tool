@@ -11,3 +11,4 @@ pub mod error;
 pub mod gen;
 pub mod logutil;
 pub mod model;
+pub mod util;
