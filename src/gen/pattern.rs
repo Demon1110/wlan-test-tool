@@ -1,6 +1,6 @@
 //! 模板模式：按占位符模板展开候选口令。
 
-use super::{Collector, GenOpts, MAX_COMBINATIONS};
+use super::{Collector, GenOpts};
 use crate::gen::transform::{capitalize, list_or};
 use std::collections::{HashMap, HashSet};
 
@@ -56,7 +56,7 @@ pub fn generate(opts: &GenOpts) -> Vec<String> {
                 estimate = estimate.saturating_mul(len.max(1));
             }
         }
-        if estimate > MAX_COMBINATIONS {
+        if estimate > opts.max_combinations {
             continue;
         }
 

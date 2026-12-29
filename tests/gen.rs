@@ -205,6 +205,32 @@ fn charset_sort_by_length() {
 }
 
 #[test]
+fn charset_respects_custom_limit() {
+    let opts = GenOpts {
+        charset: "abc".to_string(),
+        min_len: 1,
+        max_len: Some(1),
+        max_combinations: 2,
+        ..Default::default()
+    };
+    // 估算 3 条 > 自定义上限 2，应报错。
+    assert!(generate(GenMode::Charset, &opts).is_err());
+}
+
+#[test]
+fn pattern_respects_custom_limit() {
+    let opts = GenOpts {
+        min_len: 2,
+        patterns: vec!["%N%N".to_string()],
+        max_combinations: 10,
+        ..Default::default()
+    };
+    // 估算 100 条 > 自定义上限 10，模板被跳过，结果为空。
+    let passwords = generate(GenMode::Pattern, &opts).unwrap();
+    assert!(passwords.is_empty());
+}
+
+#[test]
 fn pattern_expands_placeholders() {
     let opts = GenOpts {
         min_len: 4,

@@ -1,6 +1,6 @@
 //! 字符集枚举模式：按字符集与长度范围暴力展开所有组合。
 
-use super::{Collector, GenOpts, MAX_COMBINATIONS};
+use super::{Collector, GenOpts};
 use crate::error::{WsttError, WsttResult};
 
 /// 字符集枚举。`unique_chars` 为 true 时同一字符不重复出现。
@@ -19,9 +19,10 @@ pub fn generate(opts: &GenOpts) -> WsttResult<Vec<String>> {
     for len in min..=max {
         estimate = estimate.saturating_add((n as u128).pow(len as u32));
     }
-    if estimate > MAX_COMBINATIONS as u128 {
+    if estimate > opts.max_combinations as u128 {
         return Err(WsttError::Other(format!(
-            "字符集枚举预计 {estimate} 条，超过上限 {MAX_COMBINATIONS}，请缩小字符集或长度范围"
+            "字符集枚举预计 {estimate} 条，超过上限 {}，请缩小字符集或长度范围",
+            opts.max_combinations
         )));
     }
 

@@ -82,6 +82,8 @@ pub struct GenOpts {
     pub min_len: usize,
     /// 最长口令长度（None 表示不限制）。
     pub max_len: Option<usize>,
+    /// 单次生成允许的最大候选数量（charset / pattern 规模上限）。
+    pub max_combinations: usize,
 
     /// 社会工程学个人 / 公司信息。
     pub social: SocialInput,
@@ -202,6 +204,7 @@ impl Default for GenOpts {
         Self {
             min_len: Default::default(),
             max_len: Default::default(),
+            max_combinations: MAX_COMBINATIONS,
             social: Default::default(),
             words: Default::default(),
             prefixes: Default::default(),

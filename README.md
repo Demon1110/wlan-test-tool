@@ -151,7 +151,7 @@ wstt shell
 
 ### 生成弱口令字典（gen）
 
-`gen` 支持 5 种生成模式与 3 种输出格式，候选口令统一保序去重、按长度区间过滤后写入文件；social 模式未传入的字段会交互式提问，回车跳过。完整参数、默认值、占位符与示例见 [docs/gen-dictionary.md](docs/gen-dictionary.md)。
+`gen` 支持 5 种生成模式与 3 种输出格式，候选口令统一保序去重、按长度区间过滤后写入文件。运行 `wstt gen` 进入分步向导：先选模式，再逐项确认通用参数与该模式特有参数 / 开关，命令行已传入的值作为预填、回车保留默认。完整参数、默认值、占位符与示例见 [docs/gen-dictionary.md](docs/gen-dictionary.md)。
 
 #### 通用参数
 
@@ -162,6 +162,7 @@ wstt shell
 | `--output` | `passwords.txt` | 字典写入路径 |
 | `--min-length` | `6` | 收录口令最短长度 |
 | `--max-length` | 不限制 | 收录口令最长长度 |
+| `--max-combinations` | `1000000` | 候选数量上限；charset 超上限报错，pattern 超上限跳过模板 |
 
 #### 模式速览
 

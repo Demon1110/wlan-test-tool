@@ -1,6 +1,7 @@
 //! 命令行入口：clap 子命令解析与分发。
 
 mod shell;
+mod wizard;
 
 use std::path::Path;
 use std::str::FromStr;
@@ -102,6 +103,9 @@ pub enum Command {
         /// 收录口令最长长度（不填不限制）。
         #[arg(long)]
         max_length: Option<usize>,
+        /// 候选数量上限（charset / pattern 规模拦截阈值，默认 1000000）。
+        #[arg(long)]
+        max_combinations: Option<usize>,
 
         // —— social 模式：个人 / 公司信息 ——
         /// 职员姓名中文全称，如：王小明（不传则交互提问）。
@@ -388,6 +392,7 @@ pub fn run_argv(argv: Vec<String>) -> i32 {
             output,
             min_length,
             max_length,
+            max_combinations,
             chinese_name,
             hua_ming,
             xing,
@@ -458,29 +463,21 @@ pub fn run_argv(argv: Vec<String>) -> i32 {
             adv_prepend_special,
             adv_rotate,
             adv_shift,
-        } => report(cmd_gen(
-            mode,
-            format,
-            output,
-            GenOpts {
+        } => {
+            let mut opts = GenOpts {
                 min_len: min_length,
                 max_len: max_length,
+                max_combinations: max_combinations.unwrap_or(1_000_000),
                 social: SocialInput {
-                    chinese_name: unwrap_or_ask(chinese_name, "职员姓名中文全称，如：王小明"),
-                    hua_ming: unwrap_or_ask(hua_ming, "公司花名，如：adai"),
-                    xing: unwrap_or_ask(xing, "职员姓（首字母大写），如：Wang"),
-                    tuo_fen_ming: unwrap_or_ask(tuo_fen_ming, "驼峰命名法的名，如：XiaoMing"),
-                    tuo_fen_tail_ming: unwrap_or_ask(
-                        tuo_fen_tail_ming,
-                        "名首字母大写，如：Xiaoming",
-                    ),
-                    ming_shou_zi_mu: unwrap_or_ask(ming_shou_zi_mu, "名首字母，如：xm"),
-                    gong_si_quan_chen: unwrap_or_ask(
-                        gong_si_quan_chen,
-                        "公司名拼音，如：qiangshengkeji",
-                    ),
-                    gong_si_jian_chen: unwrap_or_ask(gong_si_jian_chen, "公司名简拼，如：qs"),
-                    gong_si_domain: unwrap_or_ask(gong_si_domain, "公司主域名，如：baidu.com"),
+                    chinese_name: chinese_name.unwrap_or_default(),
+                    hua_ming: hua_ming.unwrap_or_default(),
+                    xing: xing.unwrap_or_default(),
+                    tuo_fen_ming: tuo_fen_ming.unwrap_or_default(),
+                    tuo_fen_tail_ming: tuo_fen_tail_ming.unwrap_or_default(),
+                    ming_shou_zi_mu: ming_shou_zi_mu.unwrap_or_default(),
+                    gong_si_quan_chen: gong_si_quan_chen.unwrap_or_default(),
+                    gong_si_jian_chen: gong_si_jian_chen.unwrap_or_default(),
+                    gong_si_domain: gong_si_domain.unwrap_or_default(),
                     namejp: split_list(&name_jp),
                     nameqp: split_list(&name_qp),
                     ename: split_list(&ename),
@@ -543,8 +540,15 @@ pub fn run_argv(argv: Vec<String>) -> i32 {
                 adv_prepend_special,
                 adv_rotate,
                 adv_shift,
-            },
-        )),
+            };
+            let mut mode = mode;
+            let mut format = format;
+            let mut output = output;
+            report(
+                wizard::guide(&mut opts, &mut mode, &mut format, &mut output)
+                    .and_then(|_| cmd_gen(mode, format, output, opts)),
+            )
+        }
     }
 }
 
@@ -657,23 +661,6 @@ fn cmd_gen(
         passwords.len()
     );
     Ok(0)
-}
-
-/// 命令行有值则直接使用，否则进入交互提问。
-fn unwrap_or_ask(value: Option<String>, message: &str) -> String {
-    match value {
-        Some(v) => v,
-        None => ask_input(message),
-    }
-}
-
-/// 交互式输入一行文本，允许空回车跳过；非交互环境下返回空串。
-fn ask_input(message: &str) -> String {
-    dialoguer::Input::new()
-        .with_prompt(message)
-        .allow_empty(true)
-        .interact()
-        .unwrap_or_default()
 }
 
 /// 去除单行文本中的换行/回车。
