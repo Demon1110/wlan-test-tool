@@ -11,7 +11,7 @@
 wstt gen
 
 # 指定模式、格式与输出路径
-wstt gen --mode combo --words admin,root --format json --output dict/combo.json
+wstt gen --mode combo --words admin,root --format json --output docs/dict/combo.json
 ```
 
 ## 通用参数
@@ -246,4 +246,4 @@ wstt test --ssid "目标WiFi" --password-file passwords.txt --i-am-authorized
 
 - `txt` 格式可直接作为文本密码本使用。
 - `json` / `csv` 格式便于导入其它工具或做后续处理。
-- `test` 命令另有按 SSID 匹配的 JSON 字典（`dict/pwdict.json`），与本生成器产出的密码本相互独立。
+- `test` 命令另有按 SSID 匹配的 JSON 字典（`docs/dict/pwdict.json`），与本生成器产出的密码本相互独立。

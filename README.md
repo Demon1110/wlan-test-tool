@@ -32,7 +32,7 @@
 | `shell` | 长驻 CLI 会话，支持逐条输入命令 |
 | `gen` | 字典生成：social / combo / charset / pattern / advanced 五种模式，支持 txt / json / csv 输出 |
 | 密码本 | 纯文本 txt，每行一个密码 |
-| 密码字典 | `dict/pwdict.json`，按 SSID 匹配密码 |
+| 密码字典 | `docs/dict/pwdict.json`，按 SSID 匹配密码 |
 | 日志 | 自动写入 `log/wifi_test_log_YYYYMMDD.txt` |
 
 ## 开发环境
@@ -64,8 +64,8 @@ mise run release    # cargo build --release（先跑测试）
 复制示例文件为正式文件名，再编辑填入待测口令：
 
 ```powershell
-Copy-Item passwords.example.txt passwords.txt
-Copy-Item dict\pwdict.example.json dict\pwdict.json
+Copy-Item docs/passwords.example.txt passwords.txt
+Copy-Item docs/dict\pwdict.example.json docs/dict\pwdict.json
 ```
 
 ### 2. 列出无线网卡，记下网卡序号
@@ -93,7 +93,7 @@ wstt test `
   --ssid "你的WiFi名称" `
   --iface-index 0 `
   --password-file passwords.txt `
-  --dict-file dict\pwdict.json `
+  --dict-file docs/dict\pwdict.json `
   --security auto `
   --connect-time 3 `
   --i-am-authorized
@@ -132,7 +132,7 @@ wstt test --ssid "你的WiFi名称" --password-file passwords.txt --security WPA
 | ---- | ------ | ---- |
 | `--ssid` | （必填） | 目标 Wi-Fi 的 SSID |
 | `--password-file` | `passwords.txt` | 文本密码本路径 |
-| `--dict-file` | `dict/pwdict.json` | SSID JSON 字典路径 |
+| `--dict-file` | `docs/dict/pwdict.json` | SSID JSON 字典路径 |
 | `--iface-index` | `0` | 无线网卡序号 |
 | `--security` | `auto` | 安全类型：auto / WPA / WPAPSK / WPA2 / WPA2PSK / WPA3 / WPA3SAE / OPEN |
 | `--scan-time` | `8` | 扫描等待秒数 |
@@ -181,12 +181,12 @@ wstt shell
 
 | 示例文件 | 正式文件名 | 说明 |
 | ---- | ---- | ---- |
-| `passwords.example.txt` | `passwords.txt` | 文本密码本，每行一个密码，`#` 开头为注释行 |
-| `dict/pwdict.example.json` | `dict/pwdict.json` | SSID JSON 字典，按 SSID 匹配密码 |
+| `docs/passwords.example.txt` | `passwords.txt` | 文本密码本，每行一个密码，`#` 开头为注释行 |
+| `docs/dict/pwdict.example.json` | `docs/dict/pwdict.json` | SSID JSON 字典，按 SSID 匹配密码 |
 
 ```powershell
-Copy-Item passwords.example.txt passwords.txt
-Copy-Item dict\pwdict.example.json dict\pwdict.json
+Copy-Item docs/passwords.example.txt passwords.txt
+Copy-Item docs/dict\pwdict.example.json docs/dict\pwdict.json
 ```
 
 ### 密码本 `passwords.txt`
@@ -197,7 +197,7 @@ password2
 password3
 ```
 
-### SSID 字典 `dict/pwdict.json`
+### SSID 字典 `docs/dict/pwdict.json`
 
 ```json
 [
