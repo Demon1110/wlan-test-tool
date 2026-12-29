@@ -1,16 +1,8 @@
 //! 无线网络安全测试工具（Rust 版）入口。
 
-mod backend;
-mod cli;
-mod config;
-mod dictionary;
-mod engine;
-mod error;
-mod gen;
-mod logutil;
-mod model;
-
 use std::process::exit;
+
+use wlan_test_tool::{cli, config, engine};
 
 fn main() {
     // 注册中断信号：设置全局停止标记，由测试循环优雅退出。
