@@ -52,7 +52,8 @@ wstt gen --mode combo --words admin,root --format json --output docs/dict/combo.
 
 - 多个值用英文逗号分隔，如 `--words admin,root,test`。
 - 逐项去除首尾空白，并剥离首尾的 shell 引号残留。
-- 空列表（不填）按各模式规则回退到内置默认片段；个别模式（combo / advanced）在基础词为空时直接返回空字典。
+- 空列表（不填）按各模式规则回退到内置默认片段；combo / advanced 在基础词为空、charset 在字符集为空时直接返回空字典；pattern 模板列表留空时套用默认生日模板 `%D`。
+- 最终字典为空时，CLI 会按模式区分提示：缺少必要输入（基础词 / 字符集 / 模板），还是候选被长度区间或数量上限全部过滤。
 
 ---
 
@@ -250,7 +251,7 @@ wstt gen --mode charset --charset abc --min-length 1 --max-length 2 --unique-cha
 
 | 参数 | 默认值 | 说明 |
 | ---- | ------ | ---- |
-| `--patterns` | 空 | 模板列表，逗号分隔 |
+| `--patterns` | `%D` | 模板列表，逗号分隔；留空时套用默认生日模板 `%D` |
 | `--words` | `admin,password,root,user,test` | 基础词列表（对应 `%w`） |
 | `--numbers` | `1,12,123,520,666,888,1314,2024` | 数字列表（对应 `%n`） |
 | `--specials` | `!,@,#,$,%,^,&,*` | 特殊字符列表（对应 `%s`） |
@@ -280,7 +281,7 @@ wstt gen --mode charset --charset abc --min-length 1 --max-length 2 --unique-cha
 ### 规则说明
 
 - 每个模板独立展开，叉积规模超上限（1,000,000）时跳过该模板，不影响其它模板。
-- 列表参数留空时回退到上方默认值；`%N` / `%L` / `%A` 固定取全量数字 / 字母，不接收外部列表。
+- 列表参数留空时回退到上方默认值；模板列表留空时套用默认生日模板 `%D`；`%N` / `%L` / `%A` 固定取全量数字 / 字母，不接收外部列表。
 - `%D` 按 `--birth-start` / `--birth-end` 枚举每年合法月日，闰年保留 2/29、剔除 2/30 等非法日期，结果按年月日升序。
 - `%R` 按 `--num-start` / `--num-end` 生成递增序列，按 `--num-width` 补零到固定位宽；区间列表仅在模板用到 `%D` / `%R` 时才生成。
 

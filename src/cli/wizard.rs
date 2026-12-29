@@ -227,7 +227,11 @@ fn guide_charset(opts: &mut GenOpts) {
 
 /// pattern 模式：模板、取值列表与区间参数。
 fn guide_pattern(opts: &mut GenOpts) {
-    opts.patterns = ask_list(&opts.patterns, "模板列表", "逗号分隔，如：%w123,%L%D");
+    opts.patterns = ask_list(
+        &opts.patterns,
+        "模板列表",
+        "逗号分隔，如：%D（生日）、%R（递增数字）、%L%D（字母加生日）；留空默认 %D",
+    );
     opts.words = ask_list(&opts.words, "基础词（%w）", "逗号分隔");
     opts.numbers = ask_list(&opts.numbers, "数字列表（%n）", "逗号分隔");
     opts.specials = ask_list(&opts.specials, "特殊字符（%s）", "逗号分隔");

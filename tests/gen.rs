@@ -218,6 +218,17 @@ fn charset_respects_custom_limit() {
 }
 
 #[test]
+fn pattern_default_template_is_date_range() {
+    // 模板列表留空时套用默认 %D 生日模板，仍应产出八位生日口令。
+    let opts = GenOpts::default();
+    let passwords = generate(GenMode::Pattern, &opts).unwrap();
+    assert!(!passwords.is_empty());
+    assert!(passwords
+        .iter()
+        .all(|p| p.len() == 8 && p.chars().all(|c| c.is_ascii_digit())));
+}
+
+#[test]
 fn pattern_respects_custom_limit() {
     let opts = GenOpts {
         min_len: 2,

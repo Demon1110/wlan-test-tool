@@ -14,6 +14,8 @@ const DEFAULT_WORDS: &[&str] = &["admin", "password", "root", "user", "test"];
 const DEFAULT_NUMS: &[&str] = &["1", "12", "123", "520", "666", "888", "1314", "2024"];
 const DEFAULT_SPECIALS: &[&str] = &["!", "@", "#", "$", "%", "^", "&", "*"];
 const DEFAULT_DATES: &[&str] = &["1995", "2000", "0101", "2024"];
+/// 模板列表留空时的默认模板（生日八位）。
+const DEFAULT_PATTERNS: &[&str] = &["%D"];
 
 /// `%D` 默认年份区间。
 const DEFAULT_BIRTH_START: usize = 1960;
@@ -31,9 +33,16 @@ pub fn generate(opts: &GenOpts) -> Vec<String> {
         opts.words.clone()
     };
 
+    // 模板列表留空时套用默认生日模板，避免向导回车后无任何产出。
+    let patterns: Vec<String> = if opts.patterns.is_empty() {
+        DEFAULT_PATTERNS.iter().map(|s| s.to_string()).collect()
+    } else {
+        opts.patterns.clone()
+    };
+
     // 收集模板实际用到的占位符，区间类列表按需构建。
     let mut used: HashSet<char> = HashSet::new();
-    for pattern in &opts.patterns {
+    for pattern in &patterns {
         for token in parse(pattern) {
             if let Token::Place(p) = token {
                 used.insert(p);
@@ -43,7 +52,7 @@ pub fn generate(opts: &GenOpts) -> Vec<String> {
     let lists = build_lists(opts, &words, &used);
 
     let mut collector = Collector::new(opts.min_len, opts.max_len);
-    for pattern in &opts.patterns {
+    for pattern in &patterns {
         let tokens = parse(pattern);
         if tokens.is_empty() {
             continue;

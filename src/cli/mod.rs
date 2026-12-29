@@ -641,6 +641,22 @@ fn report(result: crate::error::WsttResult<i32>) -> i32 {
 }
 
 /// 生成字典命令。
+/// 空结果原因：返回 `Some(原因)` 表示缺少必要输入；`None` 表示输入正常，但候选被长度区间或数量上限过滤。
+fn empty_reason(mode: GenMode, opts: &GenOpts) -> Option<&'static str> {
+    match mode {
+        GenMode::Combo | GenMode::Advanced if opts.words.is_empty() => {
+            Some("基础词列表为空：请填写至少一个基础词（--words，或在向导“基础词”一项输入）。")
+        }
+        GenMode::Charset if opts.charset.is_empty() => {
+            Some("字符集为空：请填写待枚举的字符（--charset，或在向导“字符集”一项输入）。")
+        }
+        GenMode::Pattern if opts.patterns.is_empty() => Some(
+            "模板列表为空：请填写至少一个模板，如 %D（生日）、%R（递增数字）、%L%D（字母加生日）。",
+        ),
+        _ => None,
+    }
+}
+
 fn cmd_gen(
     mode: String,
     format: String,
@@ -651,7 +667,16 @@ fn cmd_gen(
     let format = GenFormat::from_str(&format)?;
     let passwords = gen::generate(mode, &opts)?;
     if passwords.is_empty() {
-        println!("未生成满足长度要求的口令。");
+        match empty_reason(mode, &opts) {
+            Some(reason) => println!("{reason}"),
+            None => {
+                let max = opts.max_len.map_or("不限".to_string(), |v| v.to_string());
+                println!(
+                    "未生成满足长度要求的口令：长度区间（{}~{max}）或数量上限把候选全部过滤，可放宽 --min-length / --max-length，或提高 --max-combinations。",
+                    opts.min_len
+                );
+            }
+        }
         return Ok(0);
     }
     let path = Path::new(&output);
