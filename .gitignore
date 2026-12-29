@@ -1,0 +1,26 @@
+# Rust / Cargo
+target/
+Cargo.lock.bak
+*.rs.bk
+
+# 构建产物
+*.exe
+*.pdb
+build/
+dist/
+
+# 项目运行时生成目录
+/config
+/dict
+/log
+
+# 密码本（敏感信息，禁止入库）
+passwords.txt
+
+# 编辑器 / 系统
+.idea/
+.openidea/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db

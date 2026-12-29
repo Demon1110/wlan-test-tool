@@ -1,0 +1,25 @@
+# mise 版本与任务管理配置
+# 首次进入项目后执行：mise install
+# 之后可用 mise exec -- cargo build / cargo test，或直接 mise run <任务>
+
+[tools]
+# 锁定与当前开发一致的稳定工具链；default profile 自带 cargo、rustc、rustfmt、clippy
+rust = { version = "1.101.0", profile = "default", components = ["rustfmt", "clippy"] }
+
+# 国内 rustup 镜像源按需开启；镜像未同步到目标版本时，mise 可能解析不到该版本。
+# 开启方式：在项目环境变量或全局 mise 配置中设置：
+# RUSTUP_DIST_SERVER=https://mirrors.tuna.tsinghua.edu.cn/rustup
+# RUSTUP_UPDATE_ROOT=https://mirrors.tuna.tsinghua.edu.cn/rustup/rustup
+
+[tasks.test]
+run = "cargo test --locked"
+
+[tasks.check]
+run = "cargo fmt --check && cargo clippy --locked -- -D warnings"
+
+[tasks.build]
+run = "cargo build"
+
+[tasks.release]
+depends = ["test"]
+run = "cargo build --release"
