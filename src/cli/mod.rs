@@ -10,7 +10,8 @@ use clap::{Parser, Subcommand};
 use crate::backend::create_backend;
 use crate::engine::{self, TestParams};
 use crate::error::WsttError;
-use crate::gen::{write_passwords, GenInput, Generator};
+use crate::gen::transform::split_list;
+use crate::gen::{self, write_passwords, GenFormat, GenMode, GenOpts, SocialInput};
 use crate::logutil;
 use crate::model::SecurityType;
 
@@ -39,6 +40,7 @@ pub struct Cli {
 }
 
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_enum_variant)]
 pub enum Command {
     /// 进入长驻 CLI 会话。
     Shell,
@@ -83,14 +85,25 @@ pub enum Command {
         #[arg(long)]
         i_am_authorized: bool,
     },
-    /// 根据个人 / 公司信息生成弱口令密码本。
+    /// 生成弱口令密码字典（支持多种模式与输出格式）。
     Gen {
+        /// 生成模式：social（社会工程学）/ combo（组合）/ charset（字符集）/ pattern（模板）/ advanced（规则链）。
+        #[arg(long, default_value = "social")]
+        mode: String,
+        /// 输出格式：txt（每行一个）/ json（数组）/ csv（单列）。
+        #[arg(long, default_value = "txt")]
+        format: String,
         /// 输出密码本路径。
         #[arg(long, default_value = "passwords.txt")]
         output: String,
-        /// 收录口令的最短长度。
+        /// 收录口令最短长度。
         #[arg(long, default_value_t = 6)]
         min_length: usize,
+        /// 收录口令最长长度（不填不限制）。
+        #[arg(long)]
+        max_length: Option<usize>,
+
+        // —— social 模式：个人 / 公司信息 ——
         /// 职员姓名中文全称，如：王小明（不传则交互提问）。
         #[arg(long)]
         chinese_name: Option<String>,
@@ -118,6 +131,53 @@ pub enum Command {
         /// 公司主域名，如：baidu.com。
         #[arg(long)]
         gong_si_domain: Option<String>,
+
+        // —— combo / pattern / advanced 共用列表（逗号分隔）——
+        /// 基础词列表，逗号分隔（combo / pattern / advanced）。
+        #[arg(long, default_value = "")]
+        words: String,
+        /// 前缀列表，逗号分隔（combo）。
+        #[arg(long, default_value = "")]
+        prefixes: String,
+        /// 后缀列表，逗号分隔（combo）。
+        #[arg(long, default_value = "")]
+        suffixes: String,
+
+        // —— pattern 模式 ——
+        /// 模板列表，逗号分隔，如：%w123,%w%n（pattern）。
+        #[arg(long, default_value = "")]
+        patterns: String,
+        /// 数字列表，逗号分隔（pattern）。
+        #[arg(long, default_value = "")]
+        numbers: String,
+        /// 特殊字符列表，逗号分隔（pattern）。
+        #[arg(long, default_value = "")]
+        specials: String,
+        /// 日期列表，逗号分隔（pattern）。
+        #[arg(long, default_value = "")]
+        dates: String,
+
+        // —— charset 模式 ——
+        /// 字符集（charset）。
+        #[arg(long, default_value = "abcdefghijklmnopqrstuvwxyz0123456789")]
+        charset: String,
+        /// 字符集模式下同一字符是否不重复。
+        #[arg(long, default_value_t = true)]
+        unique_chars: bool,
+
+        // —— advanced 模式 ——
+        /// 追加数字，逗号分隔（advanced）。
+        #[arg(long, default_value = "")]
+        append_nums: String,
+        /// 前置数字，逗号分隔（advanced）。
+        #[arg(long, default_value = "")]
+        prepend_nums: String,
+        /// 追加特殊字符，逗号分隔（advanced）。
+        #[arg(long, default_value = "")]
+        append_specials: String,
+        /// 前置特殊字符，逗号分隔（advanced）。
+        #[arg(long, default_value = "")]
+        prepend_specials: String,
     },
 }
 
@@ -171,8 +231,11 @@ pub fn run_argv(argv: Vec<String>) -> i32 {
             }
         }
         Command::Gen {
+            mode,
+            format,
             output,
             min_length,
+            max_length,
             chinese_name,
             hua_ming,
             xing,
@@ -182,22 +245,56 @@ pub fn run_argv(argv: Vec<String>) -> i32 {
             gong_si_quan_chen,
             gong_si_jian_chen,
             gong_si_domain,
+            words,
+            prefixes,
+            suffixes,
+            patterns,
+            numbers,
+            specials,
+            dates,
+            charset,
+            unique_chars,
+            append_nums,
+            prepend_nums,
+            append_specials,
+            prepend_specials,
         } => report(cmd_gen(
+            mode,
+            format,
             output,
-            min_length,
-            GenInput {
-                chinese_name: unwrap_or_ask(chinese_name, "职员姓名中文全称，如：王小明"),
-                hua_ming: unwrap_or_ask(hua_ming, "公司花名，如：adai"),
-                xing: unwrap_or_ask(xing, "职员姓（首字母大写），如：Wang"),
-                tuo_fen_ming: unwrap_or_ask(tuo_fen_ming, "驼峰命名法的名，如：XiaoMing"),
-                tuo_fen_tail_ming: unwrap_or_ask(tuo_fen_tail_ming, "名首字母大写，如：Xiaoming"),
-                ming_shou_zi_mu: unwrap_or_ask(ming_shou_zi_mu, "名首字母，如：xm"),
-                gong_si_quan_chen: unwrap_or_ask(
-                    gong_si_quan_chen,
-                    "公司名拼音，如：qiangshengkeji",
-                ),
-                gong_si_jian_chen: unwrap_or_ask(gong_si_jian_chen, "公司名简拼，如：qs"),
-                gong_si_domain: unwrap_or_ask(gong_si_domain, "公司主域名，如：baidu.com"),
+            GenOpts {
+                min_len: min_length,
+                max_len: max_length,
+                social: SocialInput {
+                    chinese_name: unwrap_or_ask(chinese_name, "职员姓名中文全称，如：王小明"),
+                    hua_ming: unwrap_or_ask(hua_ming, "公司花名，如：adai"),
+                    xing: unwrap_or_ask(xing, "职员姓（首字母大写），如：Wang"),
+                    tuo_fen_ming: unwrap_or_ask(tuo_fen_ming, "驼峰命名法的名，如：XiaoMing"),
+                    tuo_fen_tail_ming: unwrap_or_ask(
+                        tuo_fen_tail_ming,
+                        "名首字母大写，如：Xiaoming",
+                    ),
+                    ming_shou_zi_mu: unwrap_or_ask(ming_shou_zi_mu, "名首字母，如：xm"),
+                    gong_si_quan_chen: unwrap_or_ask(
+                        gong_si_quan_chen,
+                        "公司名拼音，如：qiangshengkeji",
+                    ),
+                    gong_si_jian_chen: unwrap_or_ask(gong_si_jian_chen, "公司名简拼，如：qs"),
+                    gong_si_domain: unwrap_or_ask(gong_si_domain, "公司主域名，如：baidu.com"),
+                },
+                words: split_list(&words),
+                prefixes: split_list(&prefixes),
+                suffixes: split_list(&suffixes),
+                patterns: split_list(&patterns),
+                numbers: split_list(&numbers),
+                specials: split_list(&specials),
+                dates: split_list(&dates),
+                charset,
+                unique_chars,
+                append_nums: split_list(&append_nums),
+                prepend_nums: split_list(&prepend_nums),
+                append_specials: split_list(&append_specials),
+                prepend_specials: split_list(&prepend_specials),
             },
         )),
     }
@@ -292,14 +389,21 @@ fn report(result: crate::error::WsttResult<i32>) -> i32 {
 }
 
 /// 生成字典命令。
-fn cmd_gen(output: String, min_length: usize, input: GenInput) -> crate::error::WsttResult<i32> {
-    let passwords = Generator::build(&input, min_length);
+fn cmd_gen(
+    mode: String,
+    format: String,
+    output: String,
+    opts: GenOpts,
+) -> crate::error::WsttResult<i32> {
+    let mode = GenMode::from_str(&mode)?;
+    let format = GenFormat::from_str(&format)?;
+    let passwords = gen::generate(mode, &opts)?;
     if passwords.is_empty() {
         println!("未生成满足长度要求的口令。");
         return Ok(0);
     }
     let path = Path::new(&output);
-    write_passwords(path, &passwords)?;
+    write_passwords(path, format, &passwords)?;
     println!(
         "字典生成完毕：共 {} 条口令，已写入 {output}",
         passwords.len()
