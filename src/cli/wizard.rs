@@ -49,7 +49,9 @@ pub fn guide(
         "charset / pattern 预计条数超过该值将拒绝或跳过",
     );
 
-    match GenMode::from_str(mode)? {
+    let mode_enum = GenMode::from_str(mode)?;
+    print_mode_hint(mode_enum);
+    match mode_enum {
         GenMode::Social => guide_social(opts),
         GenMode::Combo => guide_combo(opts),
         GenMode::Charset => guide_charset(opts),
@@ -76,6 +78,73 @@ fn select_mode(current: &str) -> String {
         .interact()
         .unwrap_or(cur);
     MODES[idx].0.to_string()
+}
+
+/// 进入模式参数提问前，先打印该模式的参考说明、占位符与典型示例。
+fn print_mode_hint(mode: GenMode) {
+    let (title, body): (&str, &[&str]) = match mode {
+        GenMode::Social => (
+            "social 社会工程学",
+            &[
+                "概述：按姓名、花名、拼音、联系方式、生日、伴侣等信息交叉拼接；留空的字段不参与拼接。",
+                "可用字段：中文姓名、花名、姓 / 名拼音、姓名简拼 / 全拼、英文名、用户名、手机号、QQ、生日、特殊数字、邮箱前缀、历史密码、伴侣简拼 / 全拼。",
+                "生成选项：大写、数字后缀、特殊字符、生日组合、键盘模式默认开启；反转、重复、Leet 默认关闭。",
+                "示例：王小明 + 19950101 可组合出 xiaoming1995、XM520、xiaoming@1995 等。",
+            ],
+        ),
+        GenMode::Combo => (
+            "combo 组合生成",
+            &[
+                "概述：基础词与前缀、后缀自由组合，可叠加两词拼接与各类变体。",
+                "拼接方式：基础词本身、前缀 + 词、词 + 后缀、前缀 + 词 + 后缀、基础词重复、两词两两拼接。",
+                "变体：反转、全大写、首字母大写、Leet 替换。",
+                "示例：基础词 admin、前缀 ab、后缀 123 → abadmin、admin123、abadmin123。",
+            ],
+        ),
+        GenMode::Charset => (
+            "charset 字符集枚举",
+            &[
+                "概述：在给定字符集内，按最短到最长长度暴力枚举所有组合。",
+                "字符不重复：开启后同一字符在一条口令中只出现一次；可选择按口令长度升序排列。",
+                "示例：字符集 abc、长度 2 → aa、ab、ac、ba、bb、bc、ca、cb、cc。",
+            ],
+        ),
+        GenMode::Pattern => (
+            "pattern 模板模式",
+            &[
+                "概述：按占位符模板做笛卡尔积展开；固定字符原样保留，占位符替换为对应取值列表。",
+                "占位符：",
+                "  %w 基础词原值            例：%w123 → admin123",
+                "  %W 基础词首字母大写      例：%W123 → Admin123",
+                "  %n 数字列表              例：%w%n → admin520",
+                "  %d 日期列表              例：%w%d → admin1995",
+                "  %s 特殊字符列表          例：%w%s → admin!",
+                "  %N 数字 0-9              例：%w%N%N → admin12",
+                "  %L 小写字母 a-z          例：%N%L%N → 1a2",
+                "  %A 大写字母 A-Z          例：%A%N → A1",
+                "  %D 年份区间合法生日 YYYYMMDD（含闰年 2/29）例：%D → 19600101",
+                "  %R 数字区间补零递增      例：ab%Ryz → ab0001yz",
+                "  %% 百分号本身            例：100%% → 100%",
+                "示例：%D 纯生日；%L%D 字母加生日；ab%Ryz 前后缀加递增数字。",
+            ],
+        ),
+        GenMode::Advanced => (
+            "advanced 规则链",
+            &[
+                "概述：基础词依次经过规则链变形，再追加 / 前置数字与特殊字符。",
+                "变形：首字母大写、全大写、全小写、反转、重复、Leet、字符轮转、键盘移位。",
+                "前后缀：追加 / 前置数字列表，追加 / 前置特殊字符列表。",
+                "示例：admin 经反转并追加 123 → nimda123。",
+            ],
+        ),
+    };
+    let bar = "────────────────────────────────────────";
+    println!("\n{bar}");
+    println!("【{title}】");
+    for line in body {
+        println!("  {line}");
+    }
+    println!("{bar}\n");
 }
 
 /// 选择输出格式。
