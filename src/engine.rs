@@ -108,20 +108,39 @@ pub fn run_test(params: &TestParams) -> WsttResult<bool> {
         logutil::info("密码本与字典中均无候选密码，无法开始测试。")?;
         return Ok(false);
     }
+    logutil::info(&format!("剪枝后候选密码共 {total} 条。"))?;
 
     let mut attempts = 0usize;
+    let result = run_candidates(&*backend, params, &target, candidates, total, &mut attempts);
+
+    // 收尾：断开并清理复用的临时 profile。
+    let _ = backend.disconnect(params.iface_index);
+    let _ = backend.cleanup_profile(params.iface_index);
+
+    result
+}
+
+/// 依次尝试候选密码，返回是否连接成功。
+fn run_candidates(
+    backend: &dyn crate::backend::WifiBackend,
+    params: &TestParams,
+    target: &Network,
+    candidates: Vec<(String, String)>,
+    total: usize,
+    attempts: &mut usize,
+) -> WsttResult<bool> {
     for (source, password) in candidates {
         if stop_requested() {
             logutil::log("测试已终止。", LogColor::Orange)?;
             return Ok(false);
         }
         if let Some(max) = params.max_attempts {
-            if attempts >= max {
+            if *attempts >= max {
                 logutil::info(&format!("已达到 --max-attempts={max}，停止测试。"))?;
                 return Ok(false);
             }
         }
-        attempts += 1;
+        *attempts += 1;
         logutil::info(&format!(
             "第 {attempts}/{total} 次尝试（来源：{source}），候选密码：{}",
             clean_line(&password)
@@ -129,7 +148,7 @@ pub fn run_test(params: &TestParams) -> WsttResult<bool> {
 
         let connected = backend.connect(
             params.iface_index,
-            Some(&target),
+            Some(target),
             &password,
             params.security,
             params.connect_time,

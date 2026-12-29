@@ -11,6 +11,9 @@ use crate::model::{IfaceStatus, InterfaceInfo, Network, SecurityType};
 /// 临时 WLAN 配置文件名（netsh profile 名与 XML 内 `<name>` 保持一致）。
 const TEMP_PROFILE_NAME: &str = "wstt-temp";
 
+/// 连接状态轮询间隔（秒）：在 `connect_time` 内反复查询，避免睡满整段等待。
+const POLL_INTERVAL: f64 = 0.25;
+
 pub struct NetshBackend;
 
 impl NetshBackend {
@@ -115,7 +118,7 @@ impl WifiBackend for NetshBackend {
         let xml = build_profile_xml(&ssid, effective, password);
         let xml_path = write_temp_profile_xml(&xml)?;
 
-        // 加入配置文件，连接，等待结果，最后清理配置文件。
+        // 加入配置文件（同名 profile 已存在时 add 会覆盖更新，实现 profile 复用），再触发连接。
         let add = Self::run_netsh(&[
             "wlan",
             "add",
@@ -135,10 +138,22 @@ impl WifiBackend for NetshBackend {
             &format!("ssid={ssid}"),
             &format!("interface={iface}"),
         ]);
-        std::thread::sleep(Duration::from_secs_f64(connect_time.max(0.1)));
-        let connected = self.status(iface_index)? == IfaceStatus::Connected;
 
-        // 清理：删除临时配置文件与 XML。
+        // 轮询状态：连上即成功；认证失败会从连接态回落，提前跳出，不必睡满 connect_time。
+        let connected = wait_connected(self, iface_index, connect_time)?;
+
+        // 保留 profile 供下一条口令覆盖复用，仅清理临时 XML。
+        let _ = std::fs::remove_file(&xml_path);
+
+        if connect.is_err() {
+            return Err(WsttError::Command("触发连接失败".into()));
+        }
+        Ok(connected)
+    }
+
+    /// 收尾清理：删除复用的临时 profile。
+    fn cleanup_profile(&self, iface_index: usize) -> WsttResult<()> {
+        let iface = self.interface_name(iface_index)?;
         let _ = Self::run_netsh(&[
             "wlan",
             "delete",
@@ -146,12 +161,7 @@ impl WifiBackend for NetshBackend {
             &format!("name={TEMP_PROFILE_NAME}"),
             &format!("interface={iface}"),
         ]);
-        let _ = std::fs::remove_file(&xml_path);
-
-        if connect.is_err() {
-            return Err(WsttError::Command("触发连接失败".into()));
-        }
-        Ok(connected)
+        Ok(())
     }
 
     fn disconnect(&self, iface_index: usize) -> WsttResult<()> {
@@ -303,6 +313,37 @@ fn split_kv(line: &str) -> Option<(String, String)> {
         None
     } else {
         Some((key, value))
+    }
+}
+
+/// 轮询连接状态：连上立即返回 true；在 `connect_time` 内认证失败回落则提前返回 false。
+///
+/// 错误口令通常在认证阶段被拒并回到断开态，固定睡满等待会浪费时间；这里按短间隔
+/// 反复查询，一旦处于 Connected 即判定成功，回落 Disconnected/Inactive 即判定失败。
+fn wait_connected(
+    backend: &NetshBackend,
+    iface_index: usize,
+    connect_time: f64,
+) -> WsttResult<bool> {
+    let deadline = Duration::from_secs_f64(connect_time.max(0.1));
+    let poll = Duration::from_secs_f64(POLL_INTERVAL.max(0.05));
+    let mut elapsed = Duration::ZERO;
+
+    loop {
+        let status = backend.status(iface_index)?;
+        match status {
+            IfaceStatus::Connected => return Ok(true),
+            // 已回落到断开/不可用态，说明本轮认证失败，提前结束。
+            IfaceStatus::Disconnected | IfaceStatus::Inactive if !elapsed.is_zero() => {
+                return Ok(false);
+            }
+            _ => {}
+        }
+        if elapsed >= deadline {
+            return Ok(false);
+        }
+        std::thread::sleep(poll);
+        elapsed += poll;
     }
 }
 

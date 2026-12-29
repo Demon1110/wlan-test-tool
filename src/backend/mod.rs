@@ -31,6 +31,11 @@ pub trait WifiBackend {
     /// 断开指定网卡当前连接。
     fn disconnect(&self, iface_index: usize) -> WsttResult<()>;
 
+    /// 清理测试过程中复用的临时配置文件（跨平台默认空实现）。
+    fn cleanup_profile(&self, _iface_index: usize) -> WsttResult<()> {
+        Ok(())
+    }
+
     /// 查询指定网卡当前连接状态。
     fn status(&self, iface_index: usize) -> WsttResult<IfaceStatus>;
 
