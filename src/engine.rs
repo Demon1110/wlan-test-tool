@@ -15,8 +15,12 @@ use crate::util::clean_line;
 static STOP: AtomicBool = AtomicBool::new(false);
 
 /// 请求终止当前测试。
+///
+/// 该回调运行在信号处理线程内，仅做置位与最小化提示，避免在回调里重入日志/文件 IO。
 pub fn request_stop() {
     STOP.store(true, Ordering::SeqCst);
+    // 终端留痕：便于区分“用户主动中断”与“非预期信号导致的提前终止”。
+    eprintln!(">> 收到中断信号，准备停止当前测试。");
 }
 
 /// 是否已收到终止请求。
@@ -159,7 +163,10 @@ fn run_candidates(
 ) -> WsttResult<bool> {
     for (source, password) in candidates {
         if stop_requested() {
-            logutil::log("测试已终止。", LogColor::Orange)?;
+            logutil::log(
+                "测试已终止：收到中断信号，未继续后续候选。",
+                LogColor::Orange,
+            )?;
             return Ok(false);
         }
         if let Some(max) = params.max_attempts {

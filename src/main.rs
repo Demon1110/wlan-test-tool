@@ -6,7 +6,10 @@ use wlan_test_tool::{cli, config, engine};
 
 fn main() {
     // 注册中断信号：设置全局停止标记，由测试循环优雅退出。
-    let _ = ctrlc::set_handler(engine::request_stop);
+    // 注册失败时显式告警，避免静默吞掉导致 Ctrl+C 无法优雅退出且无从排查。
+    if let Err(e) = ctrlc::set_handler(engine::request_stop) {
+        eprintln!("警告：中断信号注册失败（Ctrl+C 将无法优雅退出）：{e}");
+    }
 
     if let Err(e) = config::ensure_runtime_dirs() {
         eprintln!("错误：{e}");
