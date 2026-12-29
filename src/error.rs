@@ -14,9 +14,6 @@ pub enum WsttError {
     #[error("后端不支持当前平台：{0}")]
     UnsupportedPlatform(String),
 
-    #[error("命令执行失败：{0}")]
-    Command(String),
-
     #[error("命令 `{0}` 退出码 {1}：{2}")]
     CommandExit(String, i32, String),
 

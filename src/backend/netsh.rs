@@ -131,23 +131,33 @@ impl WifiBackend for NetshBackend {
             return Err(e);
         }
 
-        let connect = Self::run_netsh(&[
+        // 触发连接；失败时保留 netsh 原始退出码与 stdout/stderr，便于定位是网络不可用还是类型不匹配。
+        if let Err(e) = Self::run_netsh(&[
             "wlan",
             "connect",
             &format!("name={TEMP_PROFILE_NAME}"),
             &format!("ssid={ssid}"),
             &format!("interface={iface}"),
-        ]);
+        ]) {
+            let _ = std::fs::remove_file(&xml_path);
+            return Err(match e {
+                WsttError::CommandExit(cmd, code, detail) => {
+                    let hint = if detail.contains("not available") {
+                        "；目标网络不在范围，或 profile 安全类型与实际不符（如 WPA2PSK/WPA3SAE），可改用 --security auto 或匹配的类型"
+                    } else {
+                        ""
+                    };
+                    WsttError::CommandExit(cmd, code, format!("{detail}{hint}"))
+                }
+                other => other,
+            });
+        }
 
         // 轮询状态：连上即成功；认证失败会从连接态回落，提前跳出，不必睡满 connect_time。
         let connected = wait_connected(self, iface_index, connect_time)?;
 
         // 保留 profile 供下一条口令覆盖复用，仅清理临时 XML。
         let _ = std::fs::remove_file(&xml_path);
-
-        if connect.is_err() {
-            return Err(WsttError::Command("触发连接失败".into()));
-        }
         Ok(connected)
     }
 
