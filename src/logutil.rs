@@ -21,11 +21,13 @@ pub enum LogColor {
 impl LogColor {
     fn ansi(self) -> &'static str {
         match self {
-            LogColor::Black => "\x1b[30m",
-            LogColor::Red => "\x1b[31m",
-            LogColor::Green => "\x1b[32m",
-            LogColor::Blue => "\x1b[34m",
-            LogColor::Orange => "\x1b[33m",
+            // 普通信息沿用终端默认前景色：不强制黑色，避免深色背景上黑字不可见。
+            LogColor::Black => "\x1b[39m",
+            // 状态色使用亮色系，保证深色终端背景下仍有足够对比度。
+            LogColor::Red => "\x1b[91m",
+            LogColor::Green => "\x1b[92m",
+            LogColor::Blue => "\x1b[94m",
+            LogColor::Orange => "\x1b[93m",
         }
     }
 }
