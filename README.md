@@ -151,116 +151,27 @@ wstt shell
 
 ### 生成弱口令字典（gen）
 
-`gen` 支持多种生成模式与输出格式，候选口令统一去重、按长度区间过滤后写入文件。未通过命令行传入的 social 字段会交互式提问，直接回车可跳过该项。
+`gen` 支持 5 种生成模式与 3 种输出格式，候选口令统一保序去重、按长度区间过滤后写入文件；social 模式未传入的字段会交互式提问，回车跳过。完整参数、默认值、占位符与示例见 [docs/gen-dictionary.md](docs/gen-dictionary.md)。
 
 #### 通用参数
 
 | 参数 | 默认值 | 说明 |
 | ---- | ------ | ---- |
 | `--mode` | `social` | 生成模式：`social` / `combo` / `charset` / `pattern` / `advanced` |
-| `--format` | `txt` | 输出格式：`txt`（每行一个）/ `json`（字符串数组）/ `csv`（单列，表头 `password`） |
-| `--output` | `passwords.txt` | 生成字典写入路径 |
-| `--min-length` | `6` | 收录口令的最短长度 |
-| `--max-length` | 不限制 | 收录口令的最长长度 |
+| `--format` | `txt` | 输出格式：`txt` / `json` / `csv` |
+| `--output` | `passwords.txt` | 字典写入路径 |
+| `--min-length` | `6` | 收录口令最短长度 |
+| `--max-length` | 不限制 | 收录口令最长长度 |
 
-#### 1. social 社会工程学（默认）
+#### 模式速览
 
-基于姓名、花名、公司名 / 域名等信息，按常见弱口令习惯交叉拼接（数字池、字母池、`@` / `#` 连接、`!` / `.` / `#` 后缀、姓名与公司 / 域名组合等）。
-
-```powershell
-wstt gen `
-  --mode social `
-  --xing Wang `
-  --tuo-fen-ming XiaoMing `
-  --ming-shou-zi-mu xm `
-  --gong-si-domain baidu.com `
-  --gong-si-quan-chen baidu `
-  --gong-si-jian-chen bd `
-  --output passwords.txt
-```
-
-| 参数 | 说明 |
-| ---- | ---- |
-| `--chinese-name` | 中文姓名，如 `王小明` |
-| `--hua-ming` | 花名，如 `adai` |
-| `--xing` | 姓（首字母大写），如 `Wang` |
-| `--tuo-fen-ming` | 驼峰命名的名，如 `XiaoMing` |
-| `--tuo-fen-tail-ming` | 名首字母大写，如 `Xiaoming` |
-| `--ming-shou-zi-mu` | 名首字母，如 `xm` |
-| `--gong-si-quan-chen` | 公司名拼音全称，如 `qiangshengkeji` |
-| `--gong-si-jian-chen` | 公司名简拼，如 `qs` |
-| `--gong-si-domain` | 公司主域名，如 `baidu.com` |
-
-#### 2. combo 组合生成
-
-基础词与前缀 / 后缀自由组合，并生成大小写、反转、重复、Leet 等变体。列表项用逗号分隔。
-
-```powershell
-wstt gen --mode combo --words admin,root --prefixes My --suffixes 123,2024 --min-length 4
-```
-
-| 参数 | 说明 |
-| ---- | ---- |
-| `--words` | 基础词列表（逗号分隔） |
-| `--prefixes` | 前缀列表（逗号分隔） |
-| `--suffixes` | 后缀列表（逗号分隔） |
-
-#### 3. charset 字符集枚举
-
-按字符集与长度范围暴力展开所有组合。**数量可能爆炸**，工具在预计条数超上限时会拒绝生成，请缩小字符集或长度范围。
-
-```powershell
-wstt gen --mode charset --charset abcdef0123456789 --min-length 4 --max-length 6 --format csv
-```
-
-| 参数 | 说明 |
-| ---- | ---- |
-| `--charset` | 字符集，默认小写字母 + 数字 |
-| `--unique-chars` | 同一字符是否不重复（默认开启） |
-
-#### 4. pattern 模板模式
-
-按占位符模板展开候选口令。
-
-| 占位符 | 说明 | 示例 |
-| ------ | ---- | ---- |
-| `%w` | 基础词 | `%w123` → `admin123` |
-| `%W` | 基础词首字母大写 | `%W123` → `Admin123` |
-| `%n` | 数字列表 | `%w%n` → `admin520` |
-| `%d` | 日期列表 | `%w%d` → `admin1995` |
-| `%s` | 特殊字符列表 | `%w%s` → `admin!` |
-| `%N` | 数字 0-9 | `%w%N%N` → `admin12` |
-| `%L` | 小写字母 a-z | `%N%L%N` → `1a2` |
-| `%A` | 大写字母 A-Z | `%A%N` → `A1` |
-| `%%` | 百分号本身 | `100%%` → `100%` |
-
-```powershell
-wstt gen --mode pattern --patterns "%w%n,%W%n" --words admin --numbers 520,1314 --format json
-```
-
-| 参数 | 说明 |
-| ---- | ---- |
-| `--patterns` | 模板列表（逗号分隔） |
-| `--words` | 基础词列表（逗号分隔） |
-| `--numbers` | 数字列表（逗号分隔） |
-| `--specials` | 特殊字符列表（逗号分隔） |
-| `--dates` | 日期列表（逗号分隔） |
-
-#### 5. advanced 高级规则链
-
-基础词经大小写、反转、重复、Leet 等规则变形后，再追加 / 前置数字与特殊字符。
-
-```powershell
-wstt gen --mode advanced --words admin,root --append-nums 1,123,520 --prepend-specials !,@
-```
-
-| 参数 | 说明 |
-| ---- | ---- |
-| `--words` | 基础词列表（逗号分隔） |
-| `--append-nums` | 追加数字（逗号分隔） |
-| `--prepend-nums` | 前置数字（逗号分隔） |
-| `--append-specials` | 追加特殊字符（逗号分隔） |
-| `--prepend-specials` | 前置特殊字符（逗号分隔） |
+| 模式 | 用途 | 主要参数 |
+| ---- | ---- | ---- |
+| `social`（默认） | 姓名 / 花名 / 公司 / 域名交叉拼接 | 姓名、花名、姓、名、公司全称 / 简拼 / 域名 |
+| `combo` | 基础词 + 前缀 + 后缀组合，含大小写 / 反转 / 重复 / Leet 变体 | `--words`、`--prefixes`、`--suffixes` |
+| `charset` | 字符集按长度区间枚举，超上限拒绝生成 | `--charset`、`--unique-chars` |
+| `pattern` | 占位符模板笛卡尔积展开 | `--patterns`、`--words`、`--numbers`、`--specials`、`--dates` |
+| `advanced` | 规则链变形后追加 / 前置数字与特殊字符 | `--words`、`--append-nums`、`--prepend-nums`、`--append-specials`、`--prepend-specials` |
 
 生成的字典可直接作为 `test` 命令的 `--password-file` 使用；`json` / `csv` 格式便于其它工具导入。
 
