@@ -142,7 +142,7 @@ wstt gen --mode social `
 
 ## 2. combo 组合生成
 
-基础词经变形后，与前缀、后缀自由组合，并做两词两两组合。
+输入多个基础词，按可配置的组合选项与前缀、后缀自由组合，并可做两词两两组合。
 
 ### 参数
 
@@ -152,12 +152,32 @@ wstt gen --mode social `
 | `--prefixes` | 空 | 前缀列表，逗号分隔 |
 | `--suffixes` | 空 | 后缀列表，逗号分隔 |
 
-### 基础词变形
+### 组合选项开关
 
-每个基础词会生成以下变体参与组合：
+| 参数 | 默认值 | 说明 |
+| ---- | ------ | ---- |
+| `--combo-base` | 开 | 收录基础词本身 |
+| `--combo-prefix` | 开 | 前缀 + 基础词 |
+| `--combo-suffix` | 开 | 基础词 + 后缀 |
+| `--combo-both` | 关 | 前缀 + 基础词 + 后缀 |
+| `--combo-double` | 关 | 基础词自身重复一次 |
+| `--combo-reverse` | 关 | 反转变体 |
+| `--combo-upper` | 关 | 全大写变体 |
+| `--combo-capitalize` | 关 | 首字母大写 |
+| `--combo-swap` | 关 | 两词两两组合 |
+| `--combo-leet` | 关 | Leet 变体 |
 
-- 原词、全大写、全小写、首字母大写、字符反转、自身重复一次。
-- Leet 变体：按下方映射把字母替换为数字 / 符号。
+布尔开关可显式关闭，如 `--combo-swap=false`；省略即取表中默认值。
+
+### 组合规则
+
+- **仅基础词**：`--combo-base` 开启时收录基础词；按对应开关叠加全大写、首字母大写、反转、重复、Leet 变体。
+- **前缀 + 基础词**：`--combo-prefix` 开启时拼接前缀与基础词；`--combo-upper` 开启时再追加前缀 + 全大写基础词。
+- **基础词 + 后缀**：`--combo-suffix` 开启时拼接基础词与后缀；`--combo-capitalize` 开启时再追加首字母大写基础词 + 后缀。
+- **前缀 + 基础词 + 后缀**：`--combo-both` 开启时三段拼接；为控制规模，前缀取 5 个、基础词取 20 个、后缀取 10 个。
+- **两词组合**：`--combo-swap` 开启时基础词两两拼接（最多 20 个，不与自身组合）。
+
+### Leet 映射
 
 | 字母 | Leet 替换 |
 | ---- | --------- |
@@ -172,17 +192,10 @@ wstt gen --mode social `
 | `g` | `9` |
 | `c` | `(` |
 
-### 组合规则
-
-- 前缀 + 基础词（含基础词全大写变体）。
-- 基础词 + 后缀（含首字母大写变体）。
-- 前缀 + 基础词 + 后缀；为控制规模，前缀、后缀各最多取 10 个，基础词最多取 20 个。
-- 两词两两组合（基础词最多取 20 个，不与自身组合）。
-
 ### 示例
 
 ```powershell
-wstt gen --mode combo --words admin,root --prefixes My --suffixes 123,2024 --min-length 4
+wstt gen --mode combo --words admin,root --prefixes My --suffixes 123,2024 --combo-both --combo-swap --min-length 4
 ```
 
 ---
@@ -197,11 +210,13 @@ wstt gen --mode combo --words admin,root --prefixes My --suffixes 123,2024 --min
 | ---- | ------ | ---- |
 | `--charset` | `abcdefghijklmnopqrstuvwxyz0123456789` | 参与枚举的字符集合 |
 | `--unique-chars` | `true` | 同一字符是否不重复出现 |
+| `--charset-sort` | `false` | 结果按口令长度排序（等长保持枚举顺序） |
 
 ### 规则说明
 
 - 长度区间由 `--min-length` 与 `--max-length` 决定；`--max-length` 不填时退化为等于最短长度。
 - `--unique-chars` 开启后，同一字符在一条口令中只出现一次；关闭后允许重复（如 `aa`、`bb`）。
+- `--charset-sort` 开启后，最终结果按长度升序排列；关闭时保持枚举顺序。
 - 枚举前先估算各长度下的组合总数（`n^len` 累加），超上限直接报错，不进入实际枚举。
 
 ### 示例
@@ -262,7 +277,7 @@ wstt gen --mode pattern `
 
 ## 5. advanced 高级规则链
 
-基础词经规则变形后，再追加 / 前置数字与特殊字符。
+基础词按可配置规则链依次变形，再按需追加 / 前置数字与特殊字符。
 
 ### 参数
 
@@ -274,16 +289,35 @@ wstt gen --mode pattern `
 | `--append-specials` | `!,@,#,$,%,@#,!@` | 追加到词尾的特殊字符 |
 | `--prepend-specials` | `!,@,#` | 前置到词首的特殊字符 |
 
+### 规则配置开关
+
+| 参数 | 默认值 | 说明 |
+| ---- | ------ | ---- |
+| `--adv-capitalize` | 开 | 首字母大写 |
+| `--adv-uppercase` | 关 | 全大写 |
+| `--adv-lowercase` | 开 | 全小写 |
+| `--adv-reverse` | 关 | 反转 |
+| `--adv-double` | 关 | 自身重复一次 |
+| `--adv-leet` | 关 | Leet 替换（映射见 combo 章节） |
+| `--adv-append-num` | 关 | 追加数字 |
+| `--adv-append-special` | 关 | 追加特殊字符 |
+| `--adv-prepend-num` | 关 | 前置数字 |
+| `--adv-prepend-special` | 关 | 前置特殊字符 |
+| `--adv-rotate` | 关 | 字符轮转：生成所有左循环移位（如 `abc` → `bca`、`cab`） |
+| `--adv-shift` | 关 | 键盘移位：按键盘左邻键映射逐字符替换 |
+
+布尔开关可显式关闭，如 `--adv-rotate=false`；省略即取表中默认值。
+
 ### 规则说明
 
-- 基础词先做与 combo 相同的变形：原词、全大写、全小写、首字母大写、反转、重复一次、Leet 变体。
-- 对每个变体：保留变体本身，再分别追加数字、前置数字、追加特殊字符、前置特殊字符。
-- 四类列表留空时回退到上方默认值；基础词为空时直接返回空字典。
+- **链式变形**：每一步基于当前变体集合追加新变体，顺序为 全小写 → 全大写 → 首字母大写 → 反转 → 重复 → Leet → 轮转 → 键盘移位，仅对应开关开启时执行。
+- **前后缀**：`--adv-append-num` / `--adv-prepend-num` / `--adv-append-special` / `--adv-prepend-special` 开启时，对当前变体集合分别追加 / 前置对应列表；对应列表留空时回退到上方默认值。
+- 基础词为空时直接返回空字典。
 
 ### 示例
 
 ```powershell
-wstt gen --mode advanced --words admin,root --append-nums 1,123,520 --prepend-specials !,@
+wstt gen --mode advanced --words admin,root --adv-uppercase --adv-append-num --append-nums 1,123,520
 ```
 
 ---

@@ -133,6 +133,57 @@ pub struct GenOpts {
     pub social_double: bool,
     /// Leet 变体：按 Leet 映射替换（默认关闭）。
     pub social_leet: bool,
+
+    // —— combo 组合选项开关（默认值对齐参考网页）——
+    /// 仅基础词（默认开启）。
+    pub combo_base: bool,
+    /// 前缀 + 基础词（默认开启）。
+    pub combo_prefix: bool,
+    /// 基础词 + 后缀（默认开启）。
+    pub combo_suffix: bool,
+    /// 前缀 + 基础词 + 后缀（默认关闭）。
+    pub combo_both: bool,
+    /// 基础词重复（默认关闭）。
+    pub combo_double: bool,
+    /// 反转变体（默认关闭）。
+    pub combo_reverse: bool,
+    /// 大写变体（默认关闭）。
+    pub combo_upper: bool,
+    /// 首字母大写（默认关闭）。
+    pub combo_capitalize: bool,
+    /// 两词组合（默认关闭）。
+    pub combo_swap: bool,
+    /// Leet 变体（默认关闭）。
+    pub combo_leet: bool,
+
+    /// charset：按长度排序（默认关闭）。
+    pub charset_sort: bool,
+
+    // —— advanced 规则配置开关（默认值对齐参考网页）——
+    /// 首字母大写（默认开启）。
+    pub adv_capitalize: bool,
+    /// 全大写（默认关闭）。
+    pub adv_uppercase: bool,
+    /// 全小写（默认开启）。
+    pub adv_lowercase: bool,
+    /// 反转（默认关闭）。
+    pub adv_reverse: bool,
+    /// 重复（默认关闭）。
+    pub adv_double: bool,
+    /// Leet 替换（默认关闭）。
+    pub adv_leet: bool,
+    /// 追加数字（默认关闭）。
+    pub adv_append_num: bool,
+    /// 追加特殊字符（默认关闭）。
+    pub adv_append_special: bool,
+    /// 前置数字（默认关闭）。
+    pub adv_prepend_num: bool,
+    /// 前置特殊字符（默认关闭）。
+    pub adv_prepend_special: bool,
+    /// 字符轮转（默认关闭）。
+    pub adv_rotate: bool,
+    /// 键盘移位（默认关闭）。
+    pub adv_shift: bool,
 }
 
 impl Default for GenOpts {
@@ -163,6 +214,31 @@ impl Default for GenOpts {
             social_reverse: false,
             social_double: false,
             social_leet: false,
+            // 对齐网页默认：仅基础词 / 前缀+词 / 词+后缀开启，其余关闭。
+            combo_base: true,
+            combo_prefix: true,
+            combo_suffix: true,
+            combo_both: false,
+            combo_double: false,
+            combo_reverse: false,
+            combo_upper: false,
+            combo_capitalize: false,
+            combo_swap: false,
+            combo_leet: false,
+            charset_sort: false,
+            // 对齐网页默认：首字母大写 / 全小写开启，其余关闭。
+            adv_capitalize: true,
+            adv_uppercase: false,
+            adv_lowercase: true,
+            adv_reverse: false,
+            adv_double: false,
+            adv_leet: false,
+            adv_append_num: false,
+            adv_append_special: false,
+            adv_prepend_num: false,
+            adv_prepend_special: false,
+            adv_rotate: false,
+            adv_shift: false,
         }
     }
 }

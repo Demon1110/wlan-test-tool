@@ -207,6 +207,38 @@ pub enum Command {
         #[arg(long, default_value = "")]
         suffixes: String,
 
+        // —— combo 组合选项开关（默认值对齐网页）——
+        /// 仅基础词（combo，默认开启）。
+        #[arg(long, default_value_t = true)]
+        combo_base: bool,
+        /// 前缀 + 基础词（combo，默认开启）。
+        #[arg(long, default_value_t = true)]
+        combo_prefix: bool,
+        /// 基础词 + 后缀（combo，默认开启）。
+        #[arg(long, default_value_t = true)]
+        combo_suffix: bool,
+        /// 前缀 + 基础词 + 后缀（combo，默认关闭）。
+        #[arg(long, default_value_t = false)]
+        combo_both: bool,
+        /// 基础词重复（combo，默认关闭）。
+        #[arg(long, default_value_t = false)]
+        combo_double: bool,
+        /// 反转变体（combo，默认关闭）。
+        #[arg(long, default_value_t = false)]
+        combo_reverse: bool,
+        /// 大写变体（combo，默认关闭）。
+        #[arg(long, default_value_t = false)]
+        combo_upper: bool,
+        /// 首字母大写（combo，默认关闭）。
+        #[arg(long, default_value_t = false)]
+        combo_capitalize: bool,
+        /// 两词组合（combo，默认关闭）。
+        #[arg(long, default_value_t = false)]
+        combo_swap: bool,
+        /// Leet 变体（combo，默认关闭）。
+        #[arg(long, default_value_t = false)]
+        combo_leet: bool,
+
         // —— pattern 模式 ——
         /// 模板列表，逗号分隔，如：%w123,%w%n（pattern）。
         #[arg(long, default_value = "")]
@@ -228,6 +260,9 @@ pub enum Command {
         /// 字符集模式下同一字符是否不重复。
         #[arg(long, default_value_t = true)]
         unique_chars: bool,
+        /// 字符集结果按长度排序（charset，默认关闭）。
+        #[arg(long, default_value_t = false)]
+        charset_sort: bool,
 
         // —— advanced 模式 ——
         /// 追加数字，逗号分隔（advanced）。
@@ -242,6 +277,44 @@ pub enum Command {
         /// 前置特殊字符，逗号分隔（advanced）。
         #[arg(long, default_value = "")]
         prepend_specials: String,
+
+        // —— advanced 规则配置开关（默认值对齐网页）——
+        /// 首字母大写（advanced，默认开启）。
+        #[arg(long, default_value_t = true)]
+        adv_capitalize: bool,
+        /// 全大写（advanced，默认关闭）。
+        #[arg(long, default_value_t = false)]
+        adv_uppercase: bool,
+        /// 全小写（advanced，默认开启）。
+        #[arg(long, default_value_t = true)]
+        adv_lowercase: bool,
+        /// 反转（advanced，默认关闭）。
+        #[arg(long, default_value_t = false)]
+        adv_reverse: bool,
+        /// 重复（advanced，默认关闭）。
+        #[arg(long, default_value_t = false)]
+        adv_double: bool,
+        /// Leet 替换（advanced，默认关闭）。
+        #[arg(long, default_value_t = false)]
+        adv_leet: bool,
+        /// 追加数字（advanced，默认关闭）。
+        #[arg(long, default_value_t = false)]
+        adv_append_num: bool,
+        /// 追加特殊字符（advanced，默认关闭）。
+        #[arg(long, default_value_t = false)]
+        adv_append_special: bool,
+        /// 前置数字（advanced，默认关闭）。
+        #[arg(long, default_value_t = false)]
+        adv_prepend_num: bool,
+        /// 前置特殊字符（advanced，默认关闭）。
+        #[arg(long, default_value_t = false)]
+        adv_prepend_special: bool,
+        /// 字符轮转（advanced，默认关闭）。
+        #[arg(long, default_value_t = false)]
+        adv_rotate: bool,
+        /// 键盘移位（advanced，默认关闭）。
+        #[arg(long, default_value_t = false)]
+        adv_shift: bool,
     },
 }
 
@@ -332,16 +405,39 @@ pub fn run_argv(argv: Vec<String>) -> i32 {
             words,
             prefixes,
             suffixes,
+            combo_base,
+            combo_prefix,
+            combo_suffix,
+            combo_both,
+            combo_double,
+            combo_reverse,
+            combo_upper,
+            combo_capitalize,
+            combo_swap,
+            combo_leet,
             patterns,
             numbers,
             specials,
             dates,
             charset,
             unique_chars,
+            charset_sort,
             append_nums,
             prepend_nums,
             append_specials,
             prepend_specials,
+            adv_capitalize,
+            adv_uppercase,
+            adv_lowercase,
+            adv_reverse,
+            adv_double,
+            adv_leet,
+            adv_append_num,
+            adv_append_special,
+            adv_prepend_num,
+            adv_prepend_special,
+            adv_rotate,
+            adv_shift,
         } => report(cmd_gen(
             mode,
             format,
@@ -387,6 +483,7 @@ pub fn run_argv(argv: Vec<String>) -> i32 {
                 dates: split_list(&dates),
                 charset,
                 unique_chars,
+                charset_sort,
                 append_nums: split_list(&append_nums),
                 prepend_nums: split_list(&prepend_nums),
                 append_specials: split_list(&append_specials),
@@ -399,6 +496,28 @@ pub fn run_argv(argv: Vec<String>) -> i32 {
                 social_reverse: reverse,
                 social_double: double,
                 social_leet: leet,
+                combo_base,
+                combo_prefix,
+                combo_suffix,
+                combo_both,
+                combo_double,
+                combo_reverse,
+                combo_upper,
+                combo_capitalize,
+                combo_swap,
+                combo_leet,
+                adv_capitalize,
+                adv_uppercase,
+                adv_lowercase,
+                adv_reverse,
+                adv_double,
+                adv_leet,
+                adv_append_num,
+                adv_append_special,
+                adv_prepend_num,
+                adv_prepend_special,
+                adv_rotate,
+                adv_shift,
             },
         )),
     }

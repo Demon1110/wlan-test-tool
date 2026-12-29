@@ -36,7 +36,11 @@ pub fn generate(opts: &GenOpts) -> WsttResult<Vec<String>> {
         &mut current,
         &mut collector,
     );
-    Ok(collector.finish())
+    let mut passwords = collector.finish();
+    if opts.charset_sort {
+        passwords.sort_by_key(|pwd| pwd.len());
+    }
+    Ok(passwords)
 }
 
 /// 递归展开长度区间内的所有组合。

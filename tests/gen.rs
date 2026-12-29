@@ -115,6 +115,7 @@ fn combo_builds_prefix_suffix_combinations() {
         words: vec!["admin".to_string()],
         prefixes: vec!["My".to_string()],
         suffixes: vec!["123".to_string()],
+        combo_both: true,
         ..Default::default()
     };
     let passwords = generate(GenMode::Combo, &opts).unwrap();
@@ -122,6 +123,41 @@ fn combo_builds_prefix_suffix_combinations() {
     assert!(passwords.contains(&"Myadmin".to_string()));
     assert!(passwords.contains(&"admin123".to_string()));
     assert!(passwords.contains(&"Myadmin123".to_string()));
+}
+
+#[test]
+fn combo_switches_controlled() {
+    let words = vec!["admin".to_string(), "root".to_string()];
+
+    // 默认关闭：不产生大写 / 首字母大写 / 反转 / Leet / 两词组合。
+    let off = GenOpts {
+        min_len: 3,
+        words: words.clone(),
+        ..Default::default()
+    };
+    let p_off = generate(GenMode::Combo, &off).unwrap();
+    assert!(!p_off.contains(&"ADMIN".to_string()));
+    assert!(!p_off.contains(&"Admin".to_string()));
+    assert!(!p_off.contains(&"nimda".to_string()));
+    assert!(!p_off.contains(&"adminroot".to_string()));
+
+    // 开启对应开关后变体出现。
+    let on = GenOpts {
+        min_len: 3,
+        words,
+        combo_upper: true,
+        combo_capitalize: true,
+        combo_reverse: true,
+        combo_leet: true,
+        combo_swap: true,
+        ..Default::default()
+    };
+    let p_on = generate(GenMode::Combo, &on).unwrap();
+    assert!(p_on.contains(&"ADMIN".to_string()));
+    assert!(p_on.contains(&"Admin".to_string()));
+    assert!(p_on.contains(&"nimda".to_string()));
+    assert!(p_on.contains(&"adminroot".to_string()));
+    assert!(p_on.iter().any(|p| p == "@dm1n" || p == "4dm1n"));
 }
 
 #[test]
@@ -152,6 +188,23 @@ fn charset_unique_chars_no_repeat() {
 }
 
 #[test]
+fn charset_sort_by_length() {
+    let opts = GenOpts {
+        charset: "ab".to_string(),
+        min_len: 1,
+        max_len: Some(2),
+        unique_chars: false,
+        charset_sort: true,
+        ..Default::default()
+    };
+    let passwords = generate(GenMode::Charset, &opts).unwrap();
+    // 排序后长度 1 的两条在前，长度 2 的四条在后。
+    assert_eq!(passwords[0].len(), 1);
+    assert_eq!(passwords[1].len(), 1);
+    assert!(passwords[2..].iter().all(|p| p.len() == 2));
+}
+
+#[test]
 fn pattern_expands_placeholders() {
     let opts = GenOpts {
         min_len: 4,
@@ -171,12 +224,31 @@ fn advanced_appends_and_prepends() {
         words: vec!["admin".to_string()],
         append_nums: vec!["123".to_string()],
         prepend_nums: vec!["9".to_string()],
+        adv_append_num: true,
+        adv_prepend_num: true,
         ..Default::default()
     };
     let passwords = generate(GenMode::Advanced, &opts).unwrap();
     assert!(passwords.contains(&"admin".to_string()));
     assert!(passwords.contains(&"admin123".to_string()));
     assert!(passwords.contains(&"9admin".to_string()));
+}
+
+#[test]
+fn advanced_rotate_and_shift() {
+    let opts = GenOpts {
+        min_len: 1,
+        words: vec!["abc".to_string()],
+        adv_rotate: true,
+        adv_shift: true,
+        ..Default::default()
+    };
+    let passwords = generate(GenMode::Advanced, &opts).unwrap();
+    // 字符轮转：bca、cab。
+    assert!(passwords.contains(&"bca".to_string()));
+    assert!(passwords.contains(&"cab".to_string()));
+    // 键盘移位：a→q、b→g、c→d。
+    assert!(passwords.contains(&"qgd".to_string()));
 }
 
 #[test]

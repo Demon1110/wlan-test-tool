@@ -35,6 +35,81 @@ pub fn double(word: &str) -> String {
     format!("{word}{word}")
 }
 
+/// 字符轮转：返回所有左循环移位（不含原词），如 `abc` → `bca`、`cab`。
+pub fn rotate(word: &str) -> Vec<String> {
+    let chars: Vec<char> = word.chars().collect();
+    let n = chars.len();
+    if n <= 1 {
+        return Vec::new();
+    }
+    (1..n)
+        .map(|i| {
+            let mut out = String::with_capacity(n);
+            for c in &chars[i..] {
+                out.push(*c);
+            }
+            for c in &chars[..i] {
+                out.push(*c);
+            }
+            out
+        })
+        .collect()
+}
+
+/// 键盘移位映射（对齐参考网页 shiftMap，向左移一位）。
+const SHIFT: &[(char, char)] = &[
+    ('q', '1'),
+    ('w', '2'),
+    ('e', '3'),
+    ('r', '4'),
+    ('t', '5'),
+    ('y', '6'),
+    ('u', '7'),
+    ('i', '8'),
+    ('o', '9'),
+    ('p', '0'),
+    ('a', 'q'),
+    ('s', 'w'),
+    ('d', 'e'),
+    ('f', 'r'),
+    ('g', 't'),
+    ('h', 'y'),
+    ('j', 'u'),
+    ('k', 'i'),
+    ('l', 'o'),
+    ('z', 'a'),
+    ('x', 's'),
+    ('c', 'd'),
+    ('v', 'f'),
+    ('b', 'g'),
+    ('n', 'h'),
+    ('m', 'j'),
+    ('1', '`'),
+    ('2', '1'),
+    ('3', '2'),
+    ('4', '3'),
+    ('5', '4'),
+    ('6', '5'),
+    ('7', '6'),
+    ('8', '7'),
+    ('9', '8'),
+    ('0', '9'),
+];
+
+/// 键盘移位：逐字符按映射左移一位，未命中的字符原样保留。
+pub fn shift(word: &str) -> String {
+    word.chars()
+        .map(|c| {
+            let lower = c.to_ascii_lowercase();
+            SHIFT
+                .iter()
+                .find(|(key, _)| *key == lower)
+                .map(|(_, value)| *value)
+                .unwrap_or(c)
+        })
+        .collect()
+}
+
 /// Leet 替换映射（对齐参考字典生成器的 leetMap）。
 const LEET: &[(char, &[char])] = &[
     ('a', &['4', '@']),
