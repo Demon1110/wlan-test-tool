@@ -1,0 +1,137 @@
+# 无线网络安全测试工具（Rust 版）
+
+## 免责声明以及使用忠告
+
+> **本项目所涉及的技术、思路和工具仅供学习交流以及合法合规的安全技术研究，任何人不得将其用于非法用途和盈利，不得将其用于非授权渗透测试，否则后果自行承担，与本项目无关。使用本项目前请先阅读相关法律法规。**
+
+### 何为合法、合规的使用场景
+
+本工具代码、工具及思想，**仅限于以下合规场景**：
+
+- **学术研究与安全教学**：在受控的实验室或课堂环境中，学习无线网络安全原理。
+- **已授权的渗透测试**：在已获得目标系统所有者明确书面授权的前提下，用于安全评估与漏洞验证。
+- **个人设备安全测试**：仅限用于测试你个人完全拥有并控制的网络设备（如自家路由器）。
+
+任何超出上述范围的用途，均可构成违法行为。
+
+## 项目介绍
+
+本项目是参考 Python 版 [wlan-sec-test-tool](https://github.com/baihengaead/wlan-sec-test-tool) 用 Rust 重写的命令行版本，通过自定义密码本对目标 Wi-Fi 进行连接测试，判断其是否存在弱口令或其它安全风险。
+
+支持测试 WPA、WPAPSK、WPA2、WPA2PSK、WPA3、WPA3SAE、OPEN 安全协议。
+
+> **再次强调，本工具仅限用于已授权的渗透测试，或无线网络安全技术学习使用，任何人不得将其用于非法用途！**
+
+## 功能对照
+
+| 功能 | 说明 |
+| ---- | ---- |
+| `interfaces` | 列出本机无线网卡 |
+| `scan` | 扫描附近 Wi-Fi，展示 SSID / BSSID / 安全类型 |
+| `test` | 依次用 JSON 字典与文本密码本尝试连接目标 Wi-Fi |
+| `shell` | 长驻 CLI 会话，支持逐条输入命令 |
+| 密码本 | 纯文本 txt，每行一个密码 |
+| 密码字典 | `dict/pwdict.json`，按 SSID 匹配密码 |
+| 日志 | 自动写入 `log/wifi_test_log_YYYYMMDD.txt` |
+
+## 开发环境
+
+- Rust stable（项目内通过 [mise](https://mise.jdx.dev/) 锁定工具链版本，见 `mise.toml`）
+- 首次进入项目后执行：
+
+```powershell
+mise install
+```
+
+之后可使用 mise 运行任务：
+
+```powershell
+mise run build      # cargo build
+mise run test       # cargo test --locked
+mise run check      # cargo fmt --check + clippy（-D warnings）
+mise run release    # cargo build --release（先跑测试）
+```
+
+也可以直接使用 `mise exec -- cargo build`。
+
+## 命令使用
+
+### 列出网卡
+
+```powershell
+wstt interfaces
+```
+
+### 扫描附近 Wi-Fi
+
+```powershell
+wstt scan --iface-index 0 --scan-time 8
+```
+
+### 测试目标 Wi-Fi
+
+> `--i-am-authorized` 为必填授权确认参数，未提供时拒绝运行。
+
+```powershell
+wstt test --ssid "你的WiFi名称" --password-file passwords.txt --security WPA2PSK --i-am-authorized
+```
+
+常用参数：
+
+| 参数 | 默认值 | 说明 |
+| ---- | ------ | ---- |
+| `--ssid` | （必填） | 目标 Wi-Fi 的 SSID |
+| `--password-file` | `passwords.txt` | 文本密码本路径 |
+| `--dict-file` | `dict/pwdict.json` | SSID JSON 字典路径 |
+| `--iface-index` | `0` | 无线网卡序号 |
+| `--security` | `auto` | 安全类型：auto / WPA / WPAPSK / WPA2 / WPA2PSK / WPA3 / WPA3SAE / OPEN |
+| `--scan-time` | `8` | 扫描等待秒数 |
+| `--connect-time` | `3` | 每次连接尝试等待秒数 |
+| `--max-attempts` | 无 | 最多尝试的候选密码数量 |
+| `--i-am-authorized` | 关闭 | 授权确认开关 |
+
+### 长驻会话
+
+```powershell
+wstt shell
+# 或直接运行 wstt 进入会话
+```
+
+会话内输入 `help` 查看命令，`exit` 退出。
+
+## 文件格式
+
+### 密码本 `passwords.txt`
+
+```txt
+password1
+password2
+password3
+```
+
+### SSID 字典 `dict/pwdict.json`
+
+```json
+[
+  { "ssid": "wifi_1", "pwd": "password1" },
+  { "ssid": "wifi_2", "pwd": "password2" }
+]
+```
+
+## 平台支持
+
+| 平台 | 后端 | 状态 |
+| ---- | ---- | ---- |
+| Windows | `netsh wlan`（配置文件 + 连接命令） | 已实现 |
+| macOS | `networksetup` / `system_profiler` | 已实现（对齐 Python 版 `wifi_macos.py`） |
+| Linux | NetworkManager/nmcli | 待接入 |
+
+## 系统要求
+
+- Windows 10 及以上
+- macOS 12 及以上（实验性）
+- 其它系统（实验性）
+
+## 协议
+
+MIT License，详见 [LICENSE](LICENSE)。
