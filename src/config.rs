@@ -12,7 +12,7 @@ use crate::error::WsttResult;
 pub const DEFAULT_PASSWORD_FILE: &str = "passwords.txt";
 /// 默认 SSID 字典路径。
 #[allow(dead_code)]
-pub const DEFAULT_DICT_FILE: &str = "dict/pwdict.json";
+pub const DEFAULT_DICT_FILE: &str = "docs/dict/pwdict.json";
 
 /// 持久化到 `config/settings.json` 的配置。
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -79,9 +79,9 @@ impl Settings {
     }
 }
 
-/// 确保运行期目录（config / dict / log）存在。
+/// 确保运行期目录（config / docs/dict / log）存在。
 pub fn ensure_runtime_dirs() -> WsttResult<()> {
-    for dir in ["config", "dict", "log"] {
+    for dir in ["config", "docs/dict", "log"] {
         fs::create_dir_all(Path::new(dir))?;
     }
     Ok(())

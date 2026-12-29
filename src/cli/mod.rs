@@ -64,7 +64,7 @@ pub enum Command {
         #[arg(long, default_value = "passwords.txt")]
         password_file: String,
         /// SSID JSON 密码字典路径。
-        #[arg(long, default_value = "dict/pwdict.json")]
+        #[arg(long, default_value = "docs/dict/pwdict.json")]
         dict_file: String,
         /// 无线网卡序号。
         #[arg(long, default_value_t = 0)]
