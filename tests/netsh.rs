@@ -40,8 +40,19 @@ fn parse_networks_sample() {
 fn profile_xml_escapes_special_chars() {
     let xml = build_profile_xml("Foo&Bar", SecurityType::Wpa2Psk, "p@ss\"w<rd>");
     assert!(xml.contains("<name>Foo&amp;Bar</name>"));
+    assert!(xml.contains("<hex>466F6F26426172</hex>"));
     assert!(xml.contains("p@ss&quot;w&lt;rd&gt;"));
     assert!(xml.contains("<authentication>WPA2PSK</authentication>"));
     assert!(xml.contains("<encryption>AES</encryption>"));
     assert!(xml.contains("<connectionMode>manual</connectionMode>"));
+    assert!(!xml.contains("transitionMode"));
+}
+
+#[test]
+fn profile_xml_wpa3_includes_transition_and_hex() {
+    let xml = build_profile_xml("8栋15楼", SecurityType::Wpa3Sae, "pwd");
+    assert!(xml.contains("<hex>38E6A08B3135E6A5BC</hex>"));
+    assert!(xml.contains("<name>8栋15楼</name>"));
+    assert!(xml.contains("<transitionMode"));
+    assert!(xml.contains("<authentication>WPA3SAE</authentication>"));
 }

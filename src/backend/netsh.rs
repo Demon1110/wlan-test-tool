@@ -131,12 +131,12 @@ impl WifiBackend for NetshBackend {
             return Err(e);
         }
 
-        // 触发连接；失败时保留 netsh 原始退出码与 stdout/stderr，便于定位是网络不可用还是类型不匹配。
+        // 触发连接；只传 profile 名，SSID 由 profile 提供。带 ssid= 参数时 netsh 会在 profile 内
+        // 二次匹配，中文 SSID 易被判 "does not exist in profile"。失败时保留原始退出码与输出。
         if let Err(e) = Self::run_netsh(&[
             "wlan",
             "connect",
             &format!("name={TEMP_PROFILE_NAME}"),
-            &format!("ssid={ssid}"),
             &format!("interface={iface}"),
         ]) {
             let _ = std::fs::remove_file(&xml_path);
@@ -375,6 +375,15 @@ pub fn build_profile_xml(ssid: &str, security: SecurityType, password: &str) -> 
     let authentication = security.netsh_authentication();
     // schema 枚举接受 AES（CCMP 是 AES 的封装模式），Open 网络用 none。
     let encryption = if open { "none" } else { "AES" };
+    // 中文/非 ASCII SSID 同时给出十六进制字节，避免关联时按 name 解码偏差导致选不到 BSS。
+    let ssid_hex = ssid_hex(ssid);
+    // WPA3/WPA2 过渡模式需显式声明 transitionMode，否则网卡只按 SAE AKM 关联，过渡 AP 会拒绝。
+    let transition = if security == SecurityType::Wpa3Sae {
+        r#"        <transitionMode xmlns="http://www.microsoft.com/networking/WLAN/profile/v4">true</transitionMode>"#
+            .to_string()
+    } else {
+        String::new()
+    };
 
     let shared_key = if open {
         String::new()
@@ -395,6 +404,7 @@ pub fn build_profile_xml(ssid: &str, security: SecurityType, password: &str) -> 
   <name>{TEMP_PROFILE_NAME}</name>
   <SSIDConfig>
     <SSID>
+      <hex>{ssid_hex}</hex>
       <name>{ssid}</name>
     </SSID>
   </SSIDConfig>
@@ -406,14 +416,22 @@ pub fn build_profile_xml(ssid: &str, security: SecurityType, password: &str) -> 
         <authentication>{authentication}</authentication>
         <encryption>{encryption}</encryption>
         <useOneX>false</useOneX>
+{transition}
       </authEncryption>
 {shared_key}
     </security>
   </MSM>
 </WLANProfile>"#,
         ssid = xml_escape(ssid),
+        ssid_hex = ssid_hex,
+        transition = transition,
         shared_key = shared_key,
     )
+}
+
+/// 计算 SSID 的 UTF-8 字节十六进制（大写），对应 profile 里的 `<hex>` 字段。
+fn ssid_hex(ssid: &str) -> String {
+    ssid.as_bytes().iter().map(|b| format!("{b:02X}")).collect()
 }
 
 /// 写入临时 XML 配置文件，返回路径。
