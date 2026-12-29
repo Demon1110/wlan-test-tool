@@ -218,6 +218,67 @@ fn pattern_expands_placeholders() {
 }
 
 #[test]
+fn pattern_date_range_includes_leap_day() {
+    let opts = GenOpts {
+        min_len: 8,
+        patterns: vec!["%D".to_string()],
+        birth_start: Some(1960),
+        birth_end: Some(1961),
+        ..Default::default()
+    };
+    let passwords = generate(GenMode::Pattern, &opts).unwrap();
+    assert!(passwords.contains(&"19600101".to_string()));
+    assert!(passwords.contains(&"19600229".to_string())); // 闰年 2/29
+    assert!(passwords.contains(&"19601231".to_string()));
+    assert!(!passwords.contains(&"19600230".to_string()));
+    assert!(!passwords.contains(&"19610229".to_string())); // 平年无 2/29
+}
+
+#[test]
+fn pattern_num_range_padded_increasing() {
+    let opts = GenOpts {
+        min_len: 1,
+        patterns: vec!["%R".to_string()],
+        num_start: Some(0),
+        num_end: Some(5),
+        num_width: Some(2),
+        ..Default::default()
+    };
+    let passwords = generate(GenMode::Pattern, &opts).unwrap();
+    assert_eq!(passwords[0], "00");
+    assert_eq!(passwords[1], "01");
+    assert!(passwords.contains(&"05".to_string()));
+}
+
+#[test]
+fn pattern_letter_plus_date() {
+    let opts = GenOpts {
+        min_len: 9,
+        patterns: vec!["%L%D".to_string()],
+        birth_start: Some(1960),
+        birth_end: Some(1960),
+        ..Default::default()
+    };
+    let passwords = generate(GenMode::Pattern, &opts).unwrap();
+    assert!(passwords.contains(&"a19600101".to_string()));
+}
+
+#[test]
+fn pattern_num_range_with_literal_prefix_suffix() {
+    let opts = GenOpts {
+        min_len: 5,
+        patterns: vec!["ab%Ryz".to_string()],
+        num_start: Some(1),
+        num_end: Some(3),
+        num_width: Some(2),
+        ..Default::default()
+    };
+    let passwords = generate(GenMode::Pattern, &opts).unwrap();
+    assert!(passwords.contains(&"ab01yz".to_string()));
+    assert!(passwords.contains(&"ab03yz".to_string()));
+}
+
+#[test]
 fn advanced_appends_and_prepends() {
     let opts = GenOpts {
         min_len: 4,

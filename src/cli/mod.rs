@@ -252,6 +252,21 @@ pub enum Command {
         /// 日期列表，逗号分隔（pattern）。
         #[arg(long, default_value = "")]
         dates: String,
+        /// 日期区间起始年份（pattern %D，默认 1960）。
+        #[arg(long)]
+        birth_start: Option<usize>,
+        /// 日期区间结束年份（pattern %D，默认 2014）。
+        #[arg(long)]
+        birth_end: Option<usize>,
+        /// 数字区间起始值（pattern %R，默认 0）。
+        #[arg(long)]
+        num_start: Option<usize>,
+        /// 数字区间结束值（pattern %R，默认 9999）。
+        #[arg(long)]
+        num_end: Option<usize>,
+        /// 数字区间补零位宽（pattern %R，默认 4）。
+        #[arg(long)]
+        num_width: Option<usize>,
 
         // —— charset 模式 ——
         /// 字符集（charset）。
@@ -419,6 +434,11 @@ pub fn run_argv(argv: Vec<String>) -> i32 {
             numbers,
             specials,
             dates,
+            birth_start,
+            birth_end,
+            num_start,
+            num_end,
+            num_width,
             charset,
             unique_chars,
             charset_sort,
@@ -481,6 +501,11 @@ pub fn run_argv(argv: Vec<String>) -> i32 {
                 numbers: split_list(&numbers),
                 specials: split_list(&specials),
                 dates: split_list(&dates),
+                birth_start,
+                birth_end,
+                num_start,
+                num_end,
+                num_width,
                 charset,
                 unique_chars,
                 charset_sort,

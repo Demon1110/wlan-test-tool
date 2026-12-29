@@ -102,6 +102,17 @@ pub struct GenOpts {
     /// 日期列表（pattern）。
     pub dates: Vec<String>,
 
+    /// 日期区间起始年份（pattern `%D`，默认 1960）。
+    pub birth_start: Option<usize>,
+    /// 日期区间结束年份（pattern `%D`，默认 2014）。
+    pub birth_end: Option<usize>,
+    /// 数字区间起始值（pattern `%R`，默认 0）。
+    pub num_start: Option<usize>,
+    /// 数字区间结束值（pattern `%R`，默认 9999）。
+    pub num_end: Option<usize>,
+    /// 数字区间补零位宽（pattern `%R`，默认 4）。
+    pub num_width: Option<usize>,
+
     /// 字符集（charset）。
     pub charset: String,
     /// 字符集模式下是否要求字符不重复（charset）。
@@ -199,6 +210,11 @@ impl Default for GenOpts {
             numbers: Default::default(),
             specials: Default::default(),
             dates: Default::default(),
+            birth_start: Default::default(),
+            birth_end: Default::default(),
+            num_start: Default::default(),
+            num_end: Default::default(),
+            num_width: Default::default(),
             charset: Default::default(),
             unique_chars: Default::default(),
             append_nums: Default::default(),

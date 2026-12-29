@@ -2,7 +2,7 @@
 
 use super::{Collector, GenOpts, MAX_COMBINATIONS};
 use crate::gen::transform::{capitalize, list_or};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// 模板中的词元：字面片段或占位符。
 enum Token {
@@ -15,6 +15,14 @@ const DEFAULT_NUMS: &[&str] = &["1", "12", "123", "520", "666", "888", "1314", "
 const DEFAULT_SPECIALS: &[&str] = &["!", "@", "#", "$", "%", "^", "&", "*"];
 const DEFAULT_DATES: &[&str] = &["1995", "2000", "0101", "2024"];
 
+/// `%D` 默认年份区间。
+const DEFAULT_BIRTH_START: usize = 1960;
+const DEFAULT_BIRTH_END: usize = 2014;
+/// `%R` 默认数字区间与位宽。
+const DEFAULT_NUM_START: usize = 0;
+const DEFAULT_NUM_END: usize = 9999;
+const DEFAULT_NUM_WIDTH: usize = 4;
+
 /// 模板模式入口。
 pub fn generate(opts: &GenOpts) -> Vec<String> {
     let words = if opts.words.is_empty() {
@@ -22,7 +30,17 @@ pub fn generate(opts: &GenOpts) -> Vec<String> {
     } else {
         opts.words.clone()
     };
-    let lists = build_lists(opts, &words);
+
+    // 收集模板实际用到的占位符，区间类列表按需构建。
+    let mut used: HashSet<char> = HashSet::new();
+    for pattern in &opts.patterns {
+        for token in parse(pattern) {
+            if let Token::Place(p) = token {
+                used.insert(p);
+            }
+        }
+    }
+    let lists = build_lists(opts, &words, &used);
 
     let mut collector = Collector::new(opts.min_len, opts.max_len);
     for pattern in &opts.patterns {
@@ -51,8 +69,12 @@ pub fn generate(opts: &GenOpts) -> Vec<String> {
     collector.finish()
 }
 
-/// 构建各占位符对应的取值列表。
-fn build_lists(opts: &GenOpts, words: &[String]) -> HashMap<char, Vec<String>> {
+/// 构建各占位符对应的取值列表；区间类列表仅在被使用时构建。
+fn build_lists(
+    opts: &GenOpts,
+    words: &[String],
+    used: &HashSet<char>,
+) -> HashMap<char, Vec<String>> {
     let mut lists = HashMap::new();
     lists.insert('w', words.to_vec());
     lists.insert('W', words.iter().map(|w| capitalize(w)).collect());
@@ -62,7 +84,58 @@ fn build_lists(opts: &GenOpts, words: &[String]) -> HashMap<char, Vec<String>> {
     lists.insert('N', (0..=9).map(|d| d.to_string()).collect());
     lists.insert('L', ('a'..='z').map(|c| c.to_string()).collect());
     lists.insert('A', ('A'..='Z').map(|c| c.to_string()).collect());
+
+    if used.contains(&'D') {
+        let start = opts.birth_start.unwrap_or(DEFAULT_BIRTH_START);
+        let end = opts.birth_end.unwrap_or(DEFAULT_BIRTH_END);
+        lists.insert('D', build_date_range(start, end));
+    }
+    if used.contains(&'R') {
+        let start = opts.num_start.unwrap_or(DEFAULT_NUM_START);
+        let end = opts.num_end.unwrap_or(DEFAULT_NUM_END);
+        let width = opts.num_width.unwrap_or(DEFAULT_NUM_WIDTH);
+        lists.insert('R', build_num_range(start, end, width));
+    }
     lists
+}
+
+/// 是否闰年。
+fn is_leap(year: usize) -> bool {
+    (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)
+}
+
+/// 某年某月的天数。
+fn days_in_month(year: usize, month: usize) -> usize {
+    match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => {
+            if is_leap(year) {
+                29
+            } else {
+                28
+            }
+        }
+        _ => 0,
+    }
+}
+
+/// 生成年份区间内的合法 `YYYYMMDD`，按年月日升序。
+fn build_date_range(start: usize, end: usize) -> Vec<String> {
+    let mut out = Vec::new();
+    for year in start..=end {
+        for month in 1..=12 {
+            for day in 1..=days_in_month(year, month) {
+                out.push(format!("{year:04}{month:02}{day:02}"));
+            }
+        }
+    }
+    out
+}
+
+/// 生成 `[start, end]` 补零到 `width` 位宽的递增数字序列。
+fn build_num_range(start: usize, end: usize, width: usize) -> Vec<String> {
+    (start..=end).map(|n| format!("{n:0width$}")).collect()
 }
 
 /// 解析模板字符串为词元序列。
@@ -77,7 +150,7 @@ fn parse(template: &str) -> Vec<Token> {
             continue;
         }
         match chars.peek() {
-            Some(&p) if matches!(p, 'w' | 'W' | 'n' | 'd' | 's' | 'N' | 'L' | 'A') => {
+            Some(&p) if matches!(p, 'w' | 'W' | 'n' | 'd' | 's' | 'N' | 'L' | 'A' | 'D' | 'R') => {
                 if !buf.is_empty() {
                     tokens.push(Token::Lit(std::mem::take(&mut buf)));
                 }

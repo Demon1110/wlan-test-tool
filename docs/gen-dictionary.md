@@ -243,6 +243,11 @@ wstt gen --mode charset --charset abc --min-length 1 --max-length 2 --unique-cha
 | `--numbers` | `1,12,123,520,666,888,1314,2024` | 数字列表（对应 `%n`） |
 | `--specials` | `!,@,#,$,%,^,&,*` | 特殊字符列表（对应 `%s`） |
 | `--dates` | `1995,2000,0101,2024` | 日期列表（对应 `%d`） |
+| `--birth-start` | `1960` | 日期区间起始年份（`%D`） |
+| `--birth-end` | `2014` | 日期区间结束年份（`%D`） |
+| `--num-start` | `0` | 数字区间起始值（`%R`） |
+| `--num-end` | `9999` | 数字区间结束值（`%R`） |
+| `--num-width` | `4` | 数字区间补零位宽（`%R`） |
 
 ### 占位符
 
@@ -256,21 +261,35 @@ wstt gen --mode charset --charset abc --min-length 1 --max-length 2 --unique-cha
 | `%N` | 数字 0-9 | `%w%N%N` → `admin12` |
 | `%L` | 小写字母 a-z | `%N%L%N` → `1a2` |
 | `%A` | 大写字母 A-Z | `%A%N` → `A1` |
+| `%D` | 年份区间内合法生日 `YYYYMMDD`（含闰年 2/29） | `%D` → `19600101` |
+| `%R` | 数字区间补零递增序列 | `ab%Ryz` → `ab0001yz` |
 | `%%` | 百分号本身 | `100%%` → `100%` |
 
 ### 规则说明
 
 - 每个模板独立展开，叉积规模超上限（1,000,000）时跳过该模板，不影响其它模板。
 - 列表参数留空时回退到上方默认值；`%N` / `%L` / `%A` 固定取全量数字 / 字母，不接收外部列表。
+- `%D` 按 `--birth-start` / `--birth-end` 枚举每年合法月日，闰年保留 2/29、剔除 2/30 等非法日期，结果按年月日升序。
+- `%R` 按 `--num-start` / `--num-end` 生成递增序列，按 `--num-width` 补零到固定位宽；区间列表仅在模板用到 `%D` / `%R` 时才生成。
 
 ### 示例
 
 ```powershell
+# 基础模板：词 + 数字
 wstt gen --mode pattern `
   --patterns "%w%n,%W%n" `
   --words admin `
   --numbers 520,1314 `
   --format json
+
+# 1960-2014 八位生日纯数字
+wstt gen --mode pattern --patterns "%D" --birth-start 1960 --birth-end 2014 --min-length 8
+
+# 一位小写字母开头 + 生日数字
+wstt gen --mode pattern --patterns "%L%D" --birth-start 1960 --birth-end 2014 --min-length 9
+
+# 指定前后缀 + 中间递增数字（补零到 3 位）
+wstt gen --mode pattern --patterns "ab%Ryz" --num-start 1 --num-end 999 --num-width 3
 ```
 
 ---
