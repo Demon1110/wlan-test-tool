@@ -86,7 +86,7 @@ wstt scan --iface-index 0 --scan-time 8
 
 ### 4. 执行授权测试
 
-> `--i-am-authorized` 为必填授权确认参数，未提供时拒绝运行；`--security` 填 `auto` 时自动沿用扫描识别出的安全类型。
+> `--i-am-authorized` 为必填授权确认参数，未提供时拒绝运行；`--security` 默认 `auto`，优先读取本机已保存 profile 的真实认证类型，其次按扫描结果推断，无需手动判断。
 
 ```powershell
 wstt test `
@@ -134,7 +134,7 @@ wstt test --ssid "你的WiFi名称" --password-file passwords.txt --security WPA
 | `--password-file` | `passwords.txt` | 文本密码本路径 |
 | `--dict-file` | `docs/dict/pwdict.json` | SSID JSON 字典路径 |
 | `--iface-index` | `0` | 无线网卡序号 |
-| `--security` | `auto` | 安全类型：auto / WPA / WPAPSK / WPA2 / WPA2PSK / WPA3 / WPA3SAE / OPEN |
+| `--security` | `auto` | 安全类型：auto（自动识别）/ WPA / WPAPSK / WPA2 / WPA2PSK / WPA3 / WPA3SAE / OPEN |
 | `--scan-time` | `8` | 扫描等待秒数 |
 | `--connect-time` | `3` | 每次连接尝试等待秒数 |
 | `--max-attempts` | 无 | 最多尝试的候选密码数量 |

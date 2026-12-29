@@ -1,6 +1,9 @@
 //! 集成测试：Windows netsh 输出解析与配置文件 XML 生成。
 
-use wlan_test_tool::backend::netsh::{build_profile_xml, parse_interfaces, parse_networks};
+use wlan_test_tool::backend::netsh::{
+    build_profile_xml, parse_interfaces, parse_networks, parse_profile_names,
+    parse_profile_security,
+};
 use wlan_test_tool::model::{IfaceStatus, SecurityType};
 
 #[test]
@@ -55,4 +58,23 @@ fn profile_xml_wpa3_includes_transition_and_hex() {
     assert!(xml.contains("<name>8栋15楼</name>"));
     assert!(xml.contains("<transitionMode"));
     assert!(xml.contains("<authentication>WPA3SAE</authentication>"));
+}
+
+#[test]
+fn parse_saved_profile_names() {
+    let output = "Profiles on interface WLAN:\n\nUser profiles\n-------------\n    All User Profile     : 8栋15楼\n    All User Profile     : 14f\n";
+    assert_eq!(parse_profile_names(output), vec!["8栋15楼", "14f"]);
+}
+
+#[test]
+fn parse_saved_profile_security_transition_prefers_wpa3() {
+    let output = "Security settings \n----------------- \n    Authentication         : WPA3-Personal\n    Cipher                 : GCMP\n    Authentication         : WPA2-Personal\n    Cipher                 : CCMP\n";
+    assert_eq!(parse_profile_security(output), Some(SecurityType::Wpa3Sae));
+}
+
+#[test]
+fn parse_saved_profile_security_wpa2() {
+    let output = "Security settings \n----------------- \n    Authentication         : WPA2-Personal\n    Cipher                 : CCMP\n";
+    assert_eq!(parse_profile_security(output), Some(SecurityType::Wpa2Psk));
+    assert_eq!(parse_profile_security(""), None);
 }

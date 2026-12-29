@@ -190,6 +190,44 @@ impl WifiBackend for NetshBackend {
             ))?;
         Ok(iface.state)
     }
+
+    fn saved_profile_security(&self, ssid: &str) -> WsttResult<Option<SecurityType>> {
+        let profiles = Self::run_netsh(&["wlan", "show", "profiles"])?;
+        if !parse_profile_names(&profiles).contains(&ssid.to_string()) {
+            return Ok(None);
+        }
+        let detail = Self::run_netsh(&["wlan", "show", "profile", &format!("name={ssid}")])?;
+        Ok(parse_profile_security(&detail))
+    }
+}
+
+/// 解析 `netsh wlan show profiles` 输出，取已保存 profile 名（即 SSID）列表。
+pub fn parse_profile_names(output: &str) -> Vec<String> {
+    output
+        .lines()
+        .filter_map(|line| {
+            let (key, value) = split_kv(line)?;
+            (key.contains("Profile") && !value.is_empty()).then_some(value)
+        })
+        .collect()
+}
+
+/// 解析 `netsh wlan show profile name=<ssid>` 详情里的认证类型。
+/// 过渡模式会同时列出 WPA3/WPA2 多条，优先判定为 WPA3SAE。
+pub fn parse_profile_security(output: &str) -> Option<SecurityType> {
+    let mut auths: Vec<String> = Vec::new();
+    for line in output.lines() {
+        let Some((key, value)) = split_kv(line) else {
+            continue;
+        };
+        if key == "Authentication" {
+            auths.push(value);
+        }
+    }
+    if auths.iter().any(|a| a.contains("WPA3")) {
+        return Some(SecurityType::Wpa3Sae);
+    }
+    auths.first().and_then(|a| SecurityType::from_netsh_auth(a))
 }
 
 /// 解析 `netsh wlan show interfaces` 输出。

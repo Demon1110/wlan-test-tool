@@ -36,6 +36,12 @@ pub trait WifiBackend {
         Ok(())
     }
 
+    /// 读取本机已保存 profile 的真实安全类型；目标网络未保存过时返回 None。
+    /// 过渡模式下扫描文本常显示 WPA2-Personal，保存 profile 里的认证类型才是实际协商结果。
+    fn saved_profile_security(&self, _ssid: &str) -> WsttResult<Option<SecurityType>> {
+        Ok(None)
+    }
+
     /// 查询指定网卡当前连接状态。
     fn status(&self, iface_index: usize) -> WsttResult<IfaceStatus>;
 

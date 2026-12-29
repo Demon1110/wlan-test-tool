@@ -72,7 +72,7 @@ pub enum Command {
         /// 无线网卡序号。
         #[arg(long, default_value_t = 0)]
         iface_index: usize,
-        /// 安全类型，可选值：auto, WPA, WPAPSK, WPA2, WPA2PSK, WPA3, WPA3SAE, OPEN。
+        /// 安全类型：auto（默认，自动识别本机已保存 profile 或扫描结果），可选 WPA/WPAPSK/WPA2/WPA2PSK/WPA3/WPA3SAE/OPEN。
         #[arg(long, default_value = "auto")]
         security: String,
         /// Windows 自动识别安全类型时的扫描等待时间（秒）。
