@@ -247,11 +247,13 @@ fn guide_social(opts: &mut GenOpts) {
     opts.social_upper = ask_bool(opts.social_upper, "大写变体", "基础词转全大写 / 首字母大写");
     opts.social_num_suffix = ask_bool(opts.social_num_suffix, "数字后缀", "拼接内置数字后缀");
     opts.social_special = ask_bool(opts.social_special, "特殊字符", "词前 / 后拼接特殊字符");
-    opts.social_birth_combo = ask_bool(
-        opts.social_birth_combo,
-        "生日组合",
-        "与出生日期格式交叉拼接",
-    );
+    if !s.birth.is_empty() {
+        opts.social_birth_combo = ask_bool(
+            opts.social_birth_combo,
+            "生日组合",
+            "与出生日期格式交叉拼接",
+        );
+    }
     opts.social_keyboard = ask_bool(opts.social_keyboard, "键盘模式", "收录内置键盘滑键序列");
     opts.social_reverse = ask_bool(opts.social_reverse, "反转变体", "字符顺序反转");
     opts.social_double = ask_bool(opts.social_double, "重复变体", "基础词自身重复一次");
@@ -268,16 +270,27 @@ fn guide_combo(opts: &mut GenOpts) {
     opts.prefixes = ask_list(&opts.prefixes, "前缀列表", "逗号分隔，可留空");
     opts.suffixes = ask_list(&opts.suffixes, "后缀列表", "逗号分隔，可留空");
 
+    let has_prefix = !opts.prefixes.is_empty();
+    let has_suffix = !opts.suffixes.is_empty();
+
     opts.combo_base = ask_bool(opts.combo_base, "仅基础词", "收录基础词本身");
-    opts.combo_prefix = ask_bool(opts.combo_prefix, "前缀 + 基础词", "前缀拼接基础词");
-    opts.combo_suffix = ask_bool(opts.combo_suffix, "基础词 + 后缀", "基础词拼接后缀");
-    opts.combo_both = ask_bool(opts.combo_both, "前缀 + 词 + 后缀", "三段一起拼接");
     opts.combo_double = ask_bool(opts.combo_double, "基础词重复", "基础词自身重复一次");
     opts.combo_reverse = ask_bool(opts.combo_reverse, "反转变体", "字符顺序反转");
     opts.combo_upper = ask_bool(opts.combo_upper, "大写变体", "全大写");
     opts.combo_capitalize = ask_bool(opts.combo_capitalize, "首字母大写", "首字母大写其余小写");
     opts.combo_swap = ask_bool(opts.combo_swap, "两词组合", "基础词两两拼接");
     opts.combo_leet = ask_bool(opts.combo_leet, "Leet 变体", "按 Leet 映射替换字母");
+
+    // 前缀 / 后缀列表为空时，对应的组合方式不会产出，跳过对应开关询问。
+    if has_prefix {
+        opts.combo_prefix = ask_bool(opts.combo_prefix, "前缀 + 基础词", "前缀拼接基础词");
+    }
+    if has_suffix {
+        opts.combo_suffix = ask_bool(opts.combo_suffix, "基础词 + 后缀", "基础词拼接后缀");
+    }
+    if has_prefix && has_suffix {
+        opts.combo_both = ask_bool(opts.combo_both, "前缀 + 词 + 后缀", "三段一起拼接");
+    }
 }
 
 /// charset 模式：字符集与生成选项。
@@ -366,10 +379,6 @@ fn guide_pattern(opts: &mut GenOpts) {
 /// advanced 模式：基础词、前后缀列表与规则配置。
 fn guide_advanced(opts: &mut GenOpts) {
     opts.words = ask_list(&opts.words, "基础词列表", "逗号分隔");
-    opts.append_nums = ask_list(&opts.append_nums, "追加数字", "逗号分隔，拼到词尾");
-    opts.prepend_nums = ask_list(&opts.prepend_nums, "前置数字", "逗号分隔，拼到词首");
-    opts.append_specials = ask_list(&opts.append_specials, "追加特殊字符", "逗号分隔，拼到词尾");
-    opts.prepend_specials = ask_list(&opts.prepend_specials, "前置特殊字符", "逗号分隔，拼到词首");
 
     opts.adv_capitalize = ask_bool(opts.adv_capitalize, "首字母大写", "首字母大写其余小写");
     opts.adv_uppercase = ask_bool(opts.adv_uppercase, "全大写", "整词转大写");
@@ -377,11 +386,27 @@ fn guide_advanced(opts: &mut GenOpts) {
     opts.adv_reverse = ask_bool(opts.adv_reverse, "反转", "字符顺序反转");
     opts.adv_double = ask_bool(opts.adv_double, "重复", "自身重复一次");
     opts.adv_leet = ask_bool(opts.adv_leet, "Leet 替换", "按 Leet 映射替换字母");
-    opts.adv_append_num = ask_bool(opts.adv_append_num, "追加数字", "词尾拼接数字列表");
-    opts.adv_append_special = ask_bool(opts.adv_append_special, "追加特殊字符", "词尾拼接特殊字符");
-    opts.adv_prepend_num = ask_bool(opts.adv_prepend_num, "前置数字", "词首拼接数字列表");
-    opts.adv_prepend_special =
-        ask_bool(opts.adv_prepend_special, "前置特殊字符", "词首拼接特殊字符");
     opts.adv_rotate = ask_bool(opts.adv_rotate, "字符轮转", "生成所有左循环移位");
     opts.adv_shift = ask_bool(opts.adv_shift, "键盘移位", "按键盘左邻键映射替换");
+
+    // 前后缀由开关决定是否启用：开关开启后再询问对应列表，关闭则沿用内置默认。
+    opts.adv_append_num = ask_bool(opts.adv_append_num, "追加数字", "词尾拼接数字列表");
+    if opts.adv_append_num {
+        opts.append_nums = ask_list(&opts.append_nums, "追加数字", "逗号分隔，拼到词尾");
+    }
+    opts.adv_prepend_num = ask_bool(opts.adv_prepend_num, "前置数字", "词首拼接数字列表");
+    if opts.adv_prepend_num {
+        opts.prepend_nums = ask_list(&opts.prepend_nums, "前置数字", "逗号分隔，拼到词首");
+    }
+    opts.adv_append_special = ask_bool(opts.adv_append_special, "追加特殊字符", "词尾拼接特殊字符");
+    if opts.adv_append_special {
+        opts.append_specials =
+            ask_list(&opts.append_specials, "追加特殊字符", "逗号分隔，拼到词尾");
+    }
+    opts.adv_prepend_special =
+        ask_bool(opts.adv_prepend_special, "前置特殊字符", "词首拼接特殊字符");
+    if opts.adv_prepend_special {
+        opts.prepend_specials =
+            ask_list(&opts.prepend_specials, "前置特殊字符", "逗号分隔，拼到词首");
+    }
 }
