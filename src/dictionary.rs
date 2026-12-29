@@ -27,7 +27,7 @@ pub fn load_text_passwords(path: &Path) -> WsttResult<Vec<String>> {
     let passwords = text
         .lines()
         .map(|line| line.trim().to_string())
-        .filter(|line| !line.is_empty())
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
         .collect();
     Ok(passwords)
 }
@@ -54,4 +54,45 @@ pub fn load_json_dict(path: &Path, ssid: &str) -> WsttResult<Vec<String>> {
         .map(|entry| entry.pwd)
         .filter(|pwd| !pwd.is_empty())
         .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    fn temp_path(name: &str) -> PathBuf {
+        let mut path = std::env::temp_dir();
+        path.push(name);
+        path
+    }
+
+    #[test]
+    fn text_passwords_skip_blank_and_comments() {
+        let path = temp_path("wstt-pwd-example.txt");
+        std::fs::write(
+            &path,
+            "# 注释行\n\n12345678\n  \npassword\n# 另一行注释\nabc12345\n",
+        )
+        .unwrap();
+        let passwords = load_text_passwords(&path).unwrap();
+        assert_eq!(passwords, vec!["12345678", "password", "abc12345"]);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn json_dict_filters_by_ssid() {
+        let path = temp_path("wstt-dict-example.json");
+        std::fs::write(
+            &path,
+            r#"[
+              { "ssid": "Foo", "pwd": "foo123" },
+              { "ssid": "Bar", "pwd": "bar456" }
+            ]"#,
+        )
+        .unwrap();
+        let passwords = load_json_dict(&path, "Foo").unwrap();
+        assert_eq!(passwords, vec!["foo123"]);
+        let _ = std::fs::remove_file(&path);
+    }
 }
