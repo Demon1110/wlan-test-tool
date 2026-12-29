@@ -18,7 +18,8 @@ impl NetshBackend {
         Ok(Self)
     }
 
-    /// 执行 netsh 并返回标准输出；失败时带上退出码与 stderr。
+    /// 执行 netsh 并返回标准输出；失败时带上退出码与诊断信息。
+    /// netsh 的错误提示通常写入 stdout，stderr 可能为空，因此两者合并作为诊断详情。
     fn run_netsh(args: &[&str]) -> WsttResult<String> {
         let output = Command::new("netsh")
             .args(args)
@@ -27,10 +28,16 @@ impl NetshBackend {
         let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
         let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
         if !output.status.success() {
+            let detail = match (stdout.trim().is_empty(), stderr.trim().is_empty()) {
+                (false, true) => stdout,
+                (true, false) => stderr,
+                (false, false) => format!("{stdout}\n{stderr}"),
+                (true, true) => String::new(),
+            };
             return Err(WsttError::CommandExit(
                 format!("netsh {}", args.join(" ")),
                 output.status.code().unwrap_or(-1),
-                stderr,
+                detail,
             ));
         }
         Ok(stdout)
@@ -314,7 +321,8 @@ fn parse_state(value: &str) -> IfaceStatus {
 fn build_profile_xml(ssid: &str, security: SecurityType, password: &str) -> String {
     let open = security == SecurityType::Open;
     let authentication = security.netsh_authentication();
-    let encryption = if open { "none" } else { "CCMP" };
+    // schema 枚举接受 AES（CCMP 是 AES 的封装模式），Open 网络用 none。
+    let encryption = if open { "none" } else { "AES" };
 
     let shared_key = if open {
         String::new()
@@ -415,5 +423,6 @@ mod tests {
         assert!(xml.contains("<name>Foo&amp;Bar</name>"));
         assert!(xml.contains("p@ss&quot;w&lt;rd&gt;"));
         assert!(xml.contains("<authentication>WPA2PSK</authentication>"));
+        assert!(xml.contains("<encryption>AES</encryption>"));
     }
 }
