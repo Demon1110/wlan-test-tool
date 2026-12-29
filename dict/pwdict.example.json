@@ -1,0 +1,6 @@
+[
+  { "ssid": "示例WiFi_1", "pwd": "12345678" },
+  { "ssid": "示例WiFi_2", "pwd": "password" },
+  { "ssid": "Home-2.4G", "pwd": "abc12345" },
+  { "ssid": "Office-5G", "pwd": "admin123" }
+]

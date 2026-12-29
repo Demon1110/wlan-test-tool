@@ -101,6 +101,18 @@ wstt shell
 
 ## 文件格式
 
+仓库内提供两份示例文件，实际使用时复制为正式文件名后填写：
+
+| 示例文件 | 正式文件名 | 说明 |
+| ---- | ---- | ---- |
+| `passwords.example.txt` | `passwords.txt` | 文本密码本，每行一个密码，`#` 开头为注释行 |
+| `dict/pwdict.example.json` | `dict/pwdict.json` | SSID JSON 字典，按 SSID 匹配密码 |
+
+```powershell
+Copy-Item passwords.example.txt passwords.txt
+Copy-Item dict\pwdict.example.json dict\pwdict.json
+```
+
 ### 密码本 `passwords.txt`
 
 ```txt

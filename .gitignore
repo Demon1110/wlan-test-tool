@@ -10,8 +10,8 @@ build/
 dist/
 
 # 项目运行时生成目录
-/config
-/dict
+/config/settings.json
+/dict/pwdict.json
 /log
 
 # 密码本（敏感信息，禁止入库）
