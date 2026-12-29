@@ -86,7 +86,7 @@ pub fn run_test(params: &TestParams) -> WsttResult<bool> {
         clean_line(&interfaces[params.iface_index].name),
         clean_line(&target.ssid)
     ))?;
-    logutil::info("密码候选值不会输出到终端。")?;
+    logutil::info("开始依次尝试候选密码，当前密码与尝试次序一并打印。")?;
 
     // 断开现有连接后再开始尝试。
     backend.disconnect(params.iface_index)?;
@@ -103,6 +103,12 @@ pub fn run_test(params: &TestParams) -> WsttResult<bool> {
         candidates.push(("文本密码本".to_string(), pwd));
     }
 
+    let total = candidates.len();
+    if total == 0 {
+        logutil::info("密码本与字典中均无候选密码，无法开始测试。")?;
+        return Ok(false);
+    }
+
     let mut attempts = 0usize;
     for (source, password) in candidates {
         if stop_requested() {
@@ -116,7 +122,10 @@ pub fn run_test(params: &TestParams) -> WsttResult<bool> {
             }
         }
         attempts += 1;
-        logutil::info(&format!("第 {attempts} 次尝试（来源：{source}）..."))?;
+        logutil::info(&format!(
+            "第 {attempts}/{total} 次尝试（来源：{source}），候选密码：{}",
+            clean_line(&password)
+        ))?;
 
         let connected = backend.connect(
             params.iface_index,
@@ -142,7 +151,7 @@ pub fn run_test(params: &TestParams) -> WsttResult<bool> {
     }
 
     logutil::info(&format!(
-        "已完成 {attempts} 次尝试，未发现可成功连接的候选密码。"
+        "已完成 {attempts}/{total} 次尝试，未发现可成功连接的候选密码。"
     ))?;
     Ok(false)
 }
