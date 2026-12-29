@@ -78,6 +78,19 @@ pub fn generate(opts: &GenOpts) -> Vec<String> {
     collector.finish()
 }
 
+/// 提取模板列表中实际出现的占位符字符，供向导按需裁剪参数提问。
+pub fn placeholders(patterns: &[String]) -> HashSet<char> {
+    let mut used = HashSet::new();
+    for pattern in patterns {
+        for token in parse(pattern) {
+            if let Token::Place(p) = token {
+                used.insert(p);
+            }
+        }
+    }
+    used
+}
+
 /// 构建各占位符对应的取值列表；区间类列表仅在被使用时构建。
 fn build_lists(
     opts: &GenOpts,

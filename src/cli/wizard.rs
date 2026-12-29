@@ -7,6 +7,7 @@ use crate::error::WsttResult;
 use crate::gen::transform::split_list;
 use crate::gen::{GenMode, GenOpts};
 use dialoguer::{Confirm, Input, Select};
+use std::collections::HashSet;
 use std::str::FromStr;
 
 /// 模式列表：(内部标识, 一句说明)。
@@ -301,43 +302,64 @@ fn guide_pattern(opts: &mut GenOpts) {
         "模板列表",
         "逗号分隔，如：%D（生日）、%R（递增数字）、%L%D（字母加生日）；留空默认 %D",
     );
-    opts.words = ask_list(&opts.words, "基础词（%w）", "逗号分隔");
-    opts.numbers = ask_list(&opts.numbers, "数字列表（%n）", "逗号分隔");
-    opts.specials = ask_list(&opts.specials, "特殊字符（%s）", "逗号分隔");
-    opts.dates = ask_list(&opts.dates, "日期列表（%d）", "逗号分隔");
 
-    if let Some(v) = opts.birth_start {
-        opts.birth_start = Some(ask_usize(v, "生日区间起始年份（%D）", "参与枚举的最早年份"));
+    // 按模板实际用到的占位符裁剪后续提问：未出现的占位符对应参数不再询问。
+    let used: HashSet<char> = if opts.patterns.is_empty() {
+        let mut s = HashSet::new();
+        s.insert('D');
+        s
     } else {
-        opts.birth_start = Some(ask_usize(
-            1960,
-            "生日区间起始年份（%D）",
-            "参与枚举的最早年份",
-        ));
+        crate::gen::placeholders(&opts.patterns)
+    };
+
+    if used.contains(&'w') || used.contains(&'W') {
+        opts.words = ask_list(&opts.words, "基础词（%w）", "逗号分隔");
     }
-    if let Some(v) = opts.birth_end {
-        opts.birth_end = Some(ask_usize(v, "生日区间结束年份（%D）", "参与枚举的最晚年份"));
-    } else {
-        opts.birth_end = Some(ask_usize(
-            2014,
-            "生日区间结束年份（%D）",
-            "参与枚举的最晚年份",
-        ));
+    if used.contains(&'n') {
+        opts.numbers = ask_list(&opts.numbers, "数字列表（%n）", "逗号分隔");
     }
-    if let Some(v) = opts.num_start {
-        opts.num_start = Some(ask_usize(v, "数字区间起始值（%R）", "递增序列起点"));
-    } else {
-        opts.num_start = Some(ask_usize(0, "数字区间起始值（%R）", "递增序列起点"));
+    if used.contains(&'s') {
+        opts.specials = ask_list(&opts.specials, "特殊字符（%s）", "逗号分隔");
     }
-    if let Some(v) = opts.num_end {
-        opts.num_end = Some(ask_usize(v, "数字区间结束值（%R）", "递增序列终点"));
-    } else {
-        opts.num_end = Some(ask_usize(9999, "数字区间结束值（%R）", "递增序列终点"));
+    if used.contains(&'d') {
+        opts.dates = ask_list(&opts.dates, "日期列表（%d）", "逗号分隔");
     }
-    if let Some(v) = opts.num_width {
-        opts.num_width = Some(ask_usize(v, "数字区间补零位宽（%R）", "不足该宽度前补 0"));
-    } else {
-        opts.num_width = Some(ask_usize(4, "数字区间补零位宽（%R）", "不足该宽度前补 0"));
+    if used.contains(&'D') {
+        if let Some(v) = opts.birth_start {
+            opts.birth_start = Some(ask_usize(v, "生日区间起始年份（%D）", "参与枚举的最早年份"));
+        } else {
+            opts.birth_start = Some(ask_usize(
+                1960,
+                "生日区间起始年份（%D）",
+                "参与枚举的最早年份",
+            ));
+        }
+        if let Some(v) = opts.birth_end {
+            opts.birth_end = Some(ask_usize(v, "生日区间结束年份（%D）", "参与枚举的最晚年份"));
+        } else {
+            opts.birth_end = Some(ask_usize(
+                2014,
+                "生日区间结束年份（%D）",
+                "参与枚举的最晚年份",
+            ));
+        }
+    }
+    if used.contains(&'R') {
+        if let Some(v) = opts.num_start {
+            opts.num_start = Some(ask_usize(v, "数字区间起始值（%R）", "递增序列起点"));
+        } else {
+            opts.num_start = Some(ask_usize(0, "数字区间起始值（%R）", "递增序列起点"));
+        }
+        if let Some(v) = opts.num_end {
+            opts.num_end = Some(ask_usize(v, "数字区间结束值（%R）", "递增序列终点"));
+        } else {
+            opts.num_end = Some(ask_usize(9999, "数字区间结束值（%R）", "递增序列终点"));
+        }
+        if let Some(v) = opts.num_width {
+            opts.num_width = Some(ask_usize(v, "数字区间补零位宽（%R）", "不足该宽度前补 0"));
+        } else {
+            opts.num_width = Some(ask_usize(4, "数字区间补零位宽（%R）", "不足该宽度前补 0"));
+        }
     }
 }
 

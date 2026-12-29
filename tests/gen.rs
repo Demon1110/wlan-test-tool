@@ -2,7 +2,9 @@
 
 use std::collections::HashSet;
 
-use wlan_test_tool::gen::{generate, render, GenFormat, GenMode, GenOpts, SocialInput};
+use wlan_test_tool::gen::{
+    generate, placeholders, render, GenFormat, GenMode, GenOpts, SocialInput,
+};
 
 #[test]
 fn social_empty_input_generates_base_pool() {
@@ -215,6 +217,22 @@ fn charset_respects_custom_limit() {
     };
     // 估算 3 条 > 自定义上限 2，应报错。
     assert!(generate(GenMode::Charset, &opts).is_err());
+}
+
+#[test]
+fn placeholders_extract_used_tokens() {
+    let set: HashSet<char> = placeholders(&["%D".to_string()]);
+    assert_eq!(set, HashSet::from(['D']));
+
+    let set: HashSet<char> = placeholders(&["%L%D".to_string()]);
+    assert_eq!(set, HashSet::from(['L', 'D']));
+
+    let set: HashSet<char> = placeholders(&["%w%n".to_string(), "%R".to_string()]);
+    assert_eq!(set, HashSet::from(['w', 'n', 'R']));
+
+    // %% 是百分号转义，不视为占位符。
+    let set: HashSet<char> = placeholders(&["100%%".to_string()]);
+    assert!(set.is_empty());
 }
 
 #[test]

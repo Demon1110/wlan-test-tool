@@ -11,6 +11,7 @@ mod pattern;
 mod social;
 pub(crate) mod transform;
 
+pub use pattern::placeholders;
 pub use social::SocialInput;
 
 use std::collections::HashSet;
