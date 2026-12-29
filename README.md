@@ -54,6 +54,54 @@ mise run release    # cargo build --release（先跑测试）
 
 也可以直接使用 `mise exec -- cargo build`。
 
+## 测试流程
+
+按以下四步完成一次授权测试（以下命令均在项目根目录执行）：
+
+### 1. 准备密码本与字典
+
+复制示例文件为正式文件名，再编辑填入待测口令：
+
+```powershell
+Copy-Item passwords.example.txt passwords.txt
+Copy-Item dict\pwdict.example.json dict\pwdict.json
+```
+
+### 2. 列出无线网卡，记下网卡序号
+
+```powershell
+wstt interfaces
+```
+
+输出形如 `[0] WLAN`，记录目标网卡前面的序号（`--iface-index` 用）。
+
+### 3. 扫描附近 Wi-Fi，确认目标 SSID 与安全类型
+
+```powershell
+wstt scan --iface-index 0 --scan-time 8
+```
+
+从列表中确认目标 SSID 名称，以及它的认证方式（如 `WPA2-Personal / CCMP`、`WPA3-Personal / CCMP`）。
+
+### 4. 执行授权测试
+
+> `--i-am-authorized` 为必填授权确认参数，未提供时拒绝运行；`--security` 填 `auto` 时自动沿用扫描识别出的安全类型。
+
+```powershell
+wstt test `
+  --ssid "你的WiFi名称" `
+  --iface-index 0 `
+  --password-file passwords.txt `
+  --dict-file dict\pwdict.json `
+  --security auto `
+  --connect-time 3 `
+  --i-am-authorized
+```
+
+- 某个候选密码连接成功：返回退出码 `0`，并提示该 Wi-Fi 存在弱口令风险，建议修改密码。
+- 全部候选密码均未命中：返回退出码 `1`。
+- 运行中按 `Ctrl+C` 可中断测试。
+
 ## 命令使用
 
 ### 列出网卡
