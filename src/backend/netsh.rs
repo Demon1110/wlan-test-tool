@@ -58,6 +58,10 @@ impl WifiBackend for NetshBackend {
         Ok(parse_interfaces(&output))
     }
 
+    fn raw_dump(&self) -> WsttResult<String> {
+        Self::run_netsh(&["wlan", "show", "interfaces"])
+    }
+
     fn scan(&self, iface_index: usize, scan_time: f64) -> WsttResult<Vec<Network>> {
         let iface = self.interface_name(iface_index)?;
         // 先触发一次系统扫描，等待 scan_time 后再读取刷新结果。
@@ -171,8 +175,8 @@ fn parse_interfaces(output: &str) -> Vec<InterfaceInfo> {
         let Some((key, value)) = split_kv(line) else {
             continue;
         };
-        match key.as_str() {
-            "Name" => {
+        match field_kind(&key) {
+            "name" => {
                 if let Some(prev) = current.take() {
                     result.push(prev);
                 }
@@ -183,17 +187,17 @@ fn parse_interfaces(output: &str) -> Vec<InterfaceInfo> {
                     state: IfaceStatus::Inactive,
                 });
             }
-            "Description" => {
+            "description" => {
                 if let Some(c) = current.as_mut() {
                     c.description = value;
                 }
             }
-            "GUID" => {
+            "guid" => {
                 if let Some(c) = current.as_mut() {
                     c.guid = value;
                 }
             }
-            "State" => {
+            "state" => {
                 if let Some(c) = current.as_mut() {
                     c.state = parse_state(&value);
                 }
@@ -272,6 +276,17 @@ fn parse_networks(output: &str) -> Vec<Network> {
     networks
 }
 
+/// 网卡字段归类，兼容中英文键名。
+fn field_kind(key: &str) -> &'static str {
+    match key {
+        "Name" | "名称" => "name",
+        "Description" | "描述" | "适配器描述" => "description",
+        "GUID" => "guid",
+        "State" | "状态" => "state",
+        _ => "",
+    }
+}
+
 /// 按 `:` 拆分一行 `key : value`，键值均去空白。
 fn split_kv(line: &str) -> Option<(String, String)> {
     let idx = line.find(':')?;
@@ -287,8 +302,8 @@ fn split_kv(line: &str) -> Option<(String, String)> {
 /// 解析 netsh State 文本。
 fn parse_state(value: &str) -> IfaceStatus {
     match value.to_lowercase().as_str() {
-        "connected" => IfaceStatus::Connected,
-        "disconnected" => IfaceStatus::Disconnected,
+        "connected" | "已连接" => IfaceStatus::Connected,
+        "disconnected" | "已断开" | "未连接" => IfaceStatus::Disconnected,
         "associating" | "authenticating" => IfaceStatus::Connecting,
         "scanning" => IfaceStatus::Scanning,
         _ => IfaceStatus::Inactive,
@@ -369,6 +384,16 @@ mod tests {
         assert_eq!(ifaces[0].name, "WLAN");
         assert_eq!(ifaces[0].description, "Intel(R) Wi-Fi 6 AX201");
         assert_eq!(ifaces[0].state, IfaceStatus::Disconnected);
+    }
+
+    #[test]
+    fn parse_interfaces_chinese_keys() {
+        let output = "There is 1 interface on the system:\n\n    名称                   : WLAN\n    描述            : Intel AX201\n    GUID                   : df867a2b\n    状态                  : 已连接\n";
+        let ifaces = parse_interfaces(output);
+        assert_eq!(ifaces.len(), 1);
+        assert_eq!(ifaces[0].name, "WLAN");
+        assert_eq!(ifaces[0].description, "Intel AX201");
+        assert_eq!(ifaces[0].state, IfaceStatus::Connected);
     }
 
     #[test]

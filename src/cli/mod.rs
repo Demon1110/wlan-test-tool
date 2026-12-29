@@ -140,7 +140,17 @@ fn cmd_interfaces() -> crate::error::WsttResult<i32> {
     let backend = create_backend()?;
     let interfaces = backend.interfaces()?;
     if interfaces.is_empty() {
-        logutil::info("未找到无线网卡。")?;
+        println!("未找到无线网卡。");
+        match backend.raw_dump() {
+            Ok(dump) if !dump.trim().is_empty() => {
+                println!("netsh 原始输出：\n{dump}");
+            }
+            Ok(_) => {}
+            Err(e) => println!("（原始输出获取失败：{e}）"),
+        }
+        println!(
+            "排查建议：确认 WLAN AutoConfig(WlanSvc) 服务已启动、无线网卡已启用、飞行模式已关闭。"
+        );
         return Ok(0);
     }
     for (index, iface) in interfaces.iter().enumerate() {

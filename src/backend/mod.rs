@@ -33,6 +33,13 @@ pub trait WifiBackend {
 
     /// 查询指定网卡当前连接状态。
     fn status(&self, iface_index: usize) -> WsttResult<IfaceStatus>;
+
+    /// 返回后端枚举网卡时的原始命令输出，用于排查解析为空的问题。
+    fn raw_dump(&self) -> WsttResult<String> {
+        Err(crate::error::WsttError::UnsupportedPlatform(
+            "当前后端无原始输出".to_string(),
+        ))
+    }
 }
 
 /// 按当前操作系统创建后端实例。
